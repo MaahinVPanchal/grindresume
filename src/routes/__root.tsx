@@ -8,7 +8,7 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -88,10 +88,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap",
-      },
-      {
-        rel: "stylesheet",
         href: appCss,
       },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
@@ -104,10 +100,23 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
+
   return (
     <html lang="en">
       <head>
         <HeadContent />
+        <style>{`@font-face {
+          font-family: "Instrument Serif";
+          font-display: swap;
+          src: url("https://fonts.gstatic.com/s/instrumentserif/v5/jizBRFtNs2ka5fXjeivQ4LroWlx-6zUTjg.woff2") format("woff2");
+        }`}</style>
+        <link
+          rel="stylesheet"
+          media={hydrated ? "all" : "print"}
+          href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap"
+        />
       </head>
       <body>
         {children}
@@ -121,13 +130,21 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   useEffect(() => {
     let active = true;
-    void import("@oloy/sdk/client")
-      .then(({ oloy }) => {
-        if (active) oloy("https://browser.oloy.ai/app_bafb7d20-5239-4783-97a9-450b022fc652");
-      })
-      .catch(() => undefined);
+    const startTracking = () => {
+      void import("@oloy/sdk/client")
+        .then(({ oloy }) => {
+          if (active) oloy("https://browser.oloy.ai/app_bafb7d20-5239-4783-97a9-450b022fc652");
+        })
+        .catch(() => undefined);
+    };
+    const idle = typeof window.requestIdleCallback === "function";
+    const id = idle
+      ? window.requestIdleCallback(startTracking, { timeout: 3000 })
+      : window.setTimeout(startTracking, 1500);
     return () => {
       active = false;
+      if (idle) window.cancelIdleCallback(id);
+      else window.clearTimeout(id);
     };
   }, []);
 
