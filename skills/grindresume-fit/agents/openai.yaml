@@ -1,0 +1,4 @@
+interface:
+  display_name: "GrindResume Fit"
+  short_description: "Compare a resume with a role and prioritize gaps"
+  default_prompt: "Use $grindresume-fit to compare my resume with this posting and tell me what to practice."
