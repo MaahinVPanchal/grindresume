@@ -1,12 +1,13 @@
 import { Button } from "@/components/Button";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { Eye, EyeOff, KeyRound, Loader2, Check, MessageCircle, X, Github, Linkedin, Youtube } from "lucide-react";
 import { saveKeys, useKeys } from "@/lib/keys";
 import { useServerFn } from "@tanstack/react-start";
 import { validateTavily, listNebiusModels } from "@/lib/research.functions";
 import { ProfileMenu } from "@/components/ProfileMenu";
-import { ChatPanel } from './ChatPanel';
+
+const LazyChatPanel = lazy(() => import("./ChatPanel").then(({ ChatPanel }) => ({ default: ChatPanel })));
 
 export function DevpostIcon({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -140,7 +141,7 @@ export function Shell({ children }: { children: ReactNode }) {
         </div>
       </footer>
       {open && <Settings onClose={() => setOpen(false)} />}
-      {ask&&<div className="fixed inset-0 z-50 grid place-items-center bg-foreground/20 p-4" onClick={()=>setAsk(false)}><div role="dialog" aria-label="Ask GrinderResume" aria-modal="true" className="w-full max-w-xl" onClick={e=>e.stopPropagation()}><Button aria-label="Close assistant" title="Close assistant" onClick={()=>setAsk(false)} className="mb-2 ml-auto grid h-8 w-8 place-items-center rounded-full bg-glass-strong"><X className="h-4 w-4"/></Button><ChatPanel title="Ask GrinderResume" context="Ask which company or role the user wants to explore if no employer context is provided. Do not invent candidate experience." className="h-[65dvh]" suggestions={['Help me choose a company to explore.','What role should I research next?']}/></div></div>}
+      {ask&&<div className="fixed inset-0 z-50 grid place-items-center bg-foreground/20 p-4" onClick={()=>setAsk(false)}><div role="dialog" aria-label="Ask GrinderResume" aria-modal="true" className="w-full max-w-xl" onClick={e=>e.stopPropagation()}><Button aria-label="Close assistant" title="Close assistant" onClick={()=>setAsk(false)} className="mb-2 ml-auto grid h-8 w-8 place-items-center rounded-full bg-glass-strong"><X className="h-4 w-4"/></Button><Suspense fallback={<div role="status" className="h-[65dvh] rounded-lg glass p-6 text-sm text-muted-foreground">Opening assistant…</div>}><LazyChatPanel title="Ask GrinderResume" context="Ask which company or role the user wants to explore if no employer context is provided. Do not invent candidate experience." className="h-[65dvh]" suggestions={['Help me choose a company to explore.','What role should I research next?']}/></Suspense></div></div>}
     </div>
   );
 }

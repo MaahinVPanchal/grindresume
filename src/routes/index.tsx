@@ -67,13 +67,27 @@ const faqSchema = {
 import { pageHead } from "@/lib/seo";
 
 export const Route = createFileRoute("/")({
-  head: () =>
-    pageHead({
+  head: () => {
+    const metadata = pageHead({
       title: "GrinderResume — Grounded Career Intelligence & AI Resume Workspace",
       description:
         "Research companies and live jobs, compare employer requirements with your verified experience, and tailor your resume in a private workspace with PDF and Word downloads.",
       path: "/",
-    }),
+    });
+    return {
+      ...metadata,
+      links: [
+        ...metadata.links,
+        {
+          rel: "preload",
+          as: "font",
+          href: "https://fonts.gstatic.com/s/instrumentserif/v5/jizBRFtNs2ka5fXjeivQ4LroWlx-6zUTjg.woff2",
+          type: "font/woff2",
+          crossOrigin: "anonymous",
+        },
+      ],
+    };
+  },
   component: Index,
 });
 
