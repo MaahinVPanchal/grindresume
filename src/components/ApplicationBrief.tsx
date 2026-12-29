@@ -11,16 +11,16 @@ import { Button } from './Button';
 export function ApplicationBrief({company,role,job,onContext}:{company:string;role:string;job:string;onContext?:(text:string)=>void}){
   const keys=useKeys(); const generate=useServerFn(createApplicationBrief);
   const [resumes,setResumes]=useState<{id:string;title:string}[]>([]);const [resumeId,setResumeId]=useState('');
-  const [signedIn,setSignedIn]=useState(false);const [error,setError]=useState('');const [busy,setBusy]=useState(false);
+  const [signedIn,setSignedIn]=useState<boolean|null>(null);const [error,setError]=useState('');const [busy,setBusy]=useState(false);
   const [motivation,setMotivation]=useState('');const [research,setResearch]=useState(!!keys.tavily);const [refresh,setRefresh]=useState(false);
   const [description,setDescription]=useState(job.slice(0,12000));const [draft,setDraft]=useState('');
   const [result,setResult]=useState<Awaited<ReturnType<typeof createApplicationBrief>>|null>(null);
-  useEffect(()=>{let cancelled=false;supabase.auth.getSession().then(async({data})=>{if(cancelled)return;setSignedIn(!!data.session);if(!data.session)return;const r=await supabase.from('resumes').select('id,title').order('updated_at',{ascending:false});if(cancelled)return;if(r.error)setError('Your resumes could not load.');else{setResumes(r.data||[]);setResumeId(r.data?.[0]?.id||'');}});return()=>{cancelled=true;};},[]);
+  useEffect(()=>{let cancelled=false;supabase.auth.getSession().then(async({data})=>{if(cancelled)return;if(!data.session){setSignedIn(false);return;}const r=await supabase.from('resumes').select('id,title').order('updated_at',{ascending:false});if(cancelled)return;setSignedIn(true);if(r.error)setError('Your resumes could not load.');else{setResumes(r.data||[]);}});return()=>{cancelled=true;};},[]);
   return <section className="space-y-4 border-t py-5">
     <h2 className="flex items-center gap-2 text-lg font-semibold"><FileText className="h-5 w-5"/>Application brief</h2>
-    {!signedIn?<Link to="/resume" className="text-sm underline">Sign in to use your resume</Link>:<>
+    {signedIn===null?<p role="status">Loading resumes…</p>:!signedIn?<Link to="/resume" className="text-sm underline">Sign in to use your resume</Link>:<>
       <label className="block text-xs">Your resume<select aria-label="Brief resume" value={resumeId} onChange={e=>setResumeId(e.target.value)} className="mt-1 w-full rounded-md border bg-glass-strong p-2 text-sm"><option value="">Choose resume</option>{resumes.map(r=><option key={r.id} value={r.id}>{r.title}</option>)}</select></label>
-      {!resumes.length&&<Link to="/resume" className="text-sm underline">Upload a resume</Link>}
+      {!error&&!resumes.length&&<Link to="/resume" className="text-sm underline">Upload a resume</Link>}
       <label className="block text-xs">Job description or URL<textarea aria-label="Brief job description" rows={3} value={description} onChange={e=>setDescription(e.target.value)} className="mt-1 w-full rounded-md border bg-glass-strong p-2 text-sm"/></label>
       <label className="block text-xs">Why this company interests you (optional)<textarea aria-label="Personal motivation" rows={2} value={motivation} onChange={e=>setMotivation(e.target.value)} className="mt-1 w-full rounded-md border bg-glass-strong p-2 text-sm"/></label>
       <div className="flex flex-wrap gap-4 text-xs"><label><input type="checkbox" checked={research} onChange={e=>setResearch(e.target.checked)}/> Live Tavily research</label><label><input type="checkbox" checked={refresh} onChange={e=>setRefresh(e.target.checked)}/> Refresh saved research</label></div>

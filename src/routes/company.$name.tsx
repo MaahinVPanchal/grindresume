@@ -1,16 +1,16 @@
 import { Button } from "@/components/Button";
 import { createFileRoute, Link, redirect } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { ExternalLink, Loader2, RefreshCw, ArrowLeft, FileText, AlertCircle } from "lucide-react";
 import { z } from "zod";
 import { Shell } from "@/components/Shell";
 import { ChatPanel } from "@/components/ChatPanel";
 import { useKeys } from "@/lib/keys";
-import { findCareers, extractPage } from "@/lib/research.functions";
+import { findCareers } from "@/lib/research.functions";
 import { logoFor, cleanDomain } from "@/lib/companies";
-import { SaveRole } from '@/components/SaveRole';
-import { ApplicationBrief } from '@/components/ApplicationBrief';
+import { SaveRole } from "@/components/SaveRole";
+import { ApplicationBrief } from "@/components/ApplicationBrief";
 import { companySlug, companyFromSlug, rememberCompany } from "@/lib/company-slug";
 import { pageHead } from "@/lib/seo";
 
@@ -44,7 +44,7 @@ export const Route = createFileRoute("/company/$name")({
     const info = companyFromSlug(params.name);
     return pageHead({
       title: `${info.name} careers & open roles — GrinderResume`,
-      description: `Official careers pages and current verified open roles at ${info.name}, researched live with Tavily and GrinderResume.`,
+      description: `Official careers pages and current role listings at ${info.name}, researched live with Tavily and GrinderResume.`,
       path: `/company/${params.name}`,
     });
   },
@@ -61,53 +61,107 @@ function CompanyPage() {
   const domain = searchDomain || info.domain;
   const keys = useKeys();
   const find = useServerFn(findCareers);
-  const extract = useServerFn(extractPage);
-  const [res, setRes] = useState<Result | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [res, setRes] = useState<Extract<Result, { ok: true }> | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [elapsed, setElapsed] = useState(0);
   const [filter, setFilter] = useState("");
-  const [briefContext,setBriefContext]=useState('');
-  const [trigger,setTrigger]=useState<{ id: number; mode: 'explore' | 'match'; text: string; target: string; url: string; prepare?: () => Promise<string> }>();
-  function ask(mode: 'explore' | 'match', r: { url: string; title: string }, text: string) {
-    setSelected(null);
-    // Explore reads the posting inside the chat turn so the question appears instantly.
-    const prepare = mode === 'explore' ? async () => {
-      const x = await extract({ data: { apiKey: keys.tavily, url: r.url } }).catch(() => null);
-      return x && x.ok ? `Job posting text for ${r.title} (${r.url}):\n${x.content.slice(0, 9000)}` : '';
-    } : undefined;
-    setTrigger({ id: Date.now(), mode, target: `${r.title} at ${name}`.slice(0,280), url: r.url, text, ...(prepare ? { prepare } : {}) });
+  const [limit, setLimit] = useState(30);
+  const request = useRef<AbortController | null>(null);
+  const [brief, setBrief] = useState("");
+  const [trigger, setTrigger] = useState<{
+    id: number;
+    mode: "explore" | "match";
+    text: string;
+    target: string;
+    url: string;
+  }>();
+  function ask(mode: "explore" | "match", r: { url: string; title: string }, text: string) {
+    setTrigger({
+      id: Date.now(),
+      mode,
+      target: `${r.title} at ${name}`.slice(0, 280),
+      url: r.url,
+      text,
+    });
   }
-  const focus = trigger ? res?.ok ? res.roles.find((r) => r.url === trigger.url) : undefined : undefined;
-  const [selected, setSelected] = useState<{ url: string; title: string; content?: string; loading?: boolean; error?: string } | null>(null);
+  const focus = res?.roles.find((r) => r.url === trigger?.url);
+
+  function invalidateRequest() {
+    request.current?.abort();
+  }
 
   async function run() {
+    invalidateRequest();
+    const controller = new AbortController();
+    request.current = controller;
+    setError("");
+    setElapsed(0);
     setLoading(true);
-    setRes(await find({ data: { apiKey: keys.tavily || undefined, company: name, domain: cleanDomain(domain), title, location } }));
-    setLoading(false);
+    try {
+      const result = await find({
+        signal: controller.signal,
+        data: {
+          apiKey: keys.tavily || undefined,
+          company: name,
+          domain: cleanDomain(domain),
+          title,
+          location,
+        },
+      });
+      if (controller.signal.aborted) return;
+      if (result.ok) {
+        setRes(result);
+        setError(result.warning);
+      } else setError(result.error);
+    } catch {
+      if (!controller.signal.aborted)
+        setError("Couldn’t check the job sources. Check your connection and retry.");
+    } finally {
+      if (!controller.signal.aborted) setLoading(false);
+    }
   }
   useEffect(() => {
     setRes(null);
-    setSelected(null);
-    setBriefContext('');
-    run();
+    setTrigger(undefined);
+    setBrief("");
+    setFilter("");
+    setLimit(30);
+    void run();
+    return () => {
+      invalidateRequest();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keys.tavily, name, domain, title, location]);
+  useEffect(() => {
+    if (!loading) return;
+    const timer = setInterval(() => setElapsed((t) => t + 1), 1000);
+    return () => clearInterval(timer);
+  }, [loading]);
 
-
-  const roles = res?.ok ? res.roles.filter((r) => (r.title + r.snippet).toLowerCase().includes(filter.toLowerCase())) : [];
-
-  const context = useMemo(() => {
-    if (!res?.ok) return `Company: ${name}`;
-    const parts = [
-      focus ? `FOCUS ROLE (the user clicked this exact job): ${focus.title} — ${focus.url}\n${focus.snippet}` : "",
-      `Company: ${name}${domain ? ` (${domain})` : ""}. Filters: title=${title || "any"}, location=${location || "any"}.`,
-      res.answer ? `Tavily summary: ${res.answer}` : "",
-      "Career pages:\n" + res.careerPages.map((p) => `- ${p.title} ${p.url}: ${p.snippet}`).join("\n"),
-      "Discovered listings:\n" + res.roles.slice(0, 60).map((r) => `- ${r.title} ${r.url}: ${r.snippet.slice(0, 120)}`).join("\n"),
-      selected?.content ? `Selected page (${selected.url}):\n${selected.content.slice(0, 8000)}` : "",
-      briefContext ? `Application brief based on candidate resume: ${briefContext}` : '',
-    ];
-    return parts.filter(Boolean).join("\n\n").slice(0, 24000);
-  }, [focus, res, selected, name, domain, title, location,briefContext]);
+  const all = res?.roles || [];
+  const roles = all.filter((r) =>
+    [r.title, r.snippet, r.workMode, r.salary]
+      .join(" ")
+      .toLowerCase()
+      .includes(filter.trim().toLowerCase()),
+  );
+  const shown = roles.slice(0, limit);
+  const board = all.filter((r) => r.via === "board").length;
+  const direct = all.filter((r) => !r.via).length;
+  const listings = res
+    ? roles
+        .filter((r) => !r.via || r.via === "board")
+        .slice(0, 30)
+        .map((r) => ({
+          kind: "listing" as const,
+          title: r.title,
+          url: r.url,
+          published: r.published,
+          checkedAt: res.checkedAt,
+          content: [r.title, r.snippet, r.salary, r.workMode].filter(Boolean).join(" · "),
+        }))
+    : [];
 
   return (
     <Shell>
@@ -115,15 +169,27 @@ function CompanyPage() {
         <div className="min-w-0 space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg p-5">
             <div className="flex min-w-0 items-center gap-4">
-              <Link to="/" className="text-muted-foreground hover:text-foreground" aria-label="Back">
+              <Link
+                to="/"
+                className="text-muted-foreground hover:text-foreground"
+                aria-label="Back"
+              >
                 <ArrowLeft className="h-5 w-5" />
               </Link>
-              {domain && <img src={logoFor(cleanDomain(domain))} alt="" className="h-10 w-10 rounded-lg bg-glass-strong p-1.5" />}
+              {domain && (
+                <img
+                  src={logoFor(cleanDomain(domain))}
+                  alt=""
+                  className="h-10 w-10 rounded-lg bg-glass-strong p-1.5"
+                />
+              )}
               <div>
                 <h1 className="font-display break-words text-4xl leading-tight">{name}</h1>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  {[title, location].filter(Boolean).join(" · ") || "All roles"}
-                  {res?.ok && ` · checked ${new Date(res.checkedAt).toLocaleTimeString()}`}
+                  {title || location
+                    ? `Ranked by ${[title, location].filter(Boolean).join(" · ")}`
+                    : "All roles"}
+                  {res?.ok && ` · checked ${new Date(res.checkedAt).toLocaleString()}`}
                 </p>
               </div>
             </div>
@@ -136,110 +202,219 @@ function CompanyPage() {
             </Button>
           </div>
           {loading && (
-            <div className="flex items-center gap-3 rounded-lg glass p-8 text-muted-foreground">
-              <Loader2 className="h-5 w-5 animate-spin" /> Searching official careers pages and job boards…
+            <div className="rounded-lg glass p-5 text-sm">
+              <p role="status" className="flex items-center gap-2">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                {res ? "Refreshing listings…" : "Checking careers pages and job boards…"}
+              </p>
+              <progress
+                aria-label="Checking job sources"
+                className="mt-3 h-1 w-full accent-primary"
+              />
+              <p className="mt-1 text-xs text-muted-foreground">
+                {elapsed}s elapsed ·{" "}
+                {res
+                  ? "Previous snapshot shown until the refresh finishes."
+                  : "Large job boards can take longer to read."}
+              </p>
             </div>
           )}
-          {res && !res.ok && <Notice>{res.error}</Notice>}
+          {error && (
+            <Notice signIn={/sign in|sign up/i.test(error)}>
+              {error}
+              <Button onClick={run} disabled={loading} className="ml-3 underline">
+                Retry
+              </Button>
+            </Notice>
+          )}
 
-          {res?.ok && (
+          {res && (
             <>
-              <section className="rounded-lg p-5">
-                <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted-foreground">Official career pages</h2>
-                {res.answer && <p className="mb-4 text-sm leading-relaxed">{res.answer}</p>}
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {res.careerPages.map((p) => (
-                    <a key={p.url} href={p.url} target="_blank" rel="noreferrer" className="group rounded-lg bg-glass-strong p-3 text-sm hover:bg-accent">
-                      <div className="flex items-center justify-between gap-2 font-medium">
-                        <span className="line-clamp-1">{p.title}</span>
-                        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+              <section className="space-y-4 rounded-lg px-5">
+                {[
+                  { label: "Career pages", pages: res.careerPages },
+                  { label: "Company background", pages: res.companyPages },
+                ].map(
+                  (group) =>
+                    group.pages.length > 0 && (
+                      <div key={group.label}>
+                        <h2 className="mb-2 text-sm font-semibold">{group.label}</h2>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {group.pages.map((p) => (
+                            <a
+                              key={p.url}
+                              href={p.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="min-w-0 rounded-lg bg-glass-strong p-3 text-sm hover:bg-accent"
+                            >
+                              <span className="flex items-center justify-between gap-2">
+                                <span className="truncate">{p.title}</span>
+                                <ExternalLink className="h-3.5 w-3.5 shrink-0" />
+                              </span>
+                              <span className="block truncate text-xs text-muted-foreground">
+                                {p.url}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {p.published
+                                  ? "Published " + p.published
+                                  : "Publication date unknown"}
+                              </span>
+                            </a>
+                          ))}
+                        </div>
                       </div>
-                      <div className="mt-1 line-clamp-1 text-xs text-muted-foreground">{p.url}</div>
-                    </a>
-                  ))}
-                </div>
+                    ),
+                )}
               </section>
 
               <section className="rounded-lg p-5">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                    Open roles ({roles.length}){res.officialCount ? ` · ${res.officialCount} from the official careers page` : ""}
+                    Role listings · showing {shown.length} of {roles.length}
+                    {filter.trim() ? " matches" : ""}
                   </h2>
                   <input
                     aria-label={`Filter open roles at ${name}`}
                     value={filter}
-                    onChange={(e) => setFilter(e.target.value)}
+                    onChange={(e) => {
+                      setFilter(e.target.value);
+                      setLimit(30);
+                    }}
                     placeholder="Filter…"
                     className="h-9 rounded-lg bg-muted px-3 text-sm outline-none"
                   />
                 </div>
+                <p className="mb-4 text-xs leading-relaxed text-muted-foreground">
+                  {all.length} unique listing links after removing duplicates and index pages ·{" "}
+                  {direct} from careers pages · {board} from job boards ·{" "}
+                  {all.length - direct - board} from search or site maps (unverified). Checked{" "}
+                  {new Date(res.checkedAt).toLocaleString()}. One job may have several links. The
+                  employer’s total may differ.
+                </p>
                 {roles.length === 0 && (
                   <p className="text-sm text-muted-foreground">
-                    No listings found on public job boards. Try the official career pages above.
+                    {all.length
+                      ? "No matches. Try a different filter."
+                      : "No listings found. Check the employer’s careers page."}
                   </p>
                 )}
                 <div className="space-y-2">
-                  {roles.map((r) => (
-                    <div key={r.url} className={`rounded-lg bg-glass-strong p-4 ${selected?.url === r.url ? "ring-2 ring-ring" : ""}`}>
+                  {shown.map((r) => (
+                    <div
+                      key={r.url}
+                      className={`rounded-lg bg-glass-strong p-4 ${focus?.url === r.url ? "ring-2 ring-ring" : ""}`}
+                    >
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <div className="font-medium">{r.title}</div>
                           <div className="mt-0.5 text-xs text-muted-foreground">
-                            {r.source}
-                            {r.published ? ` · published ${r.published}` : " · date not stated · unverified"}
+                            {r.source} ·{" "}
+                            {r.via === "board"
+                              ? "Job board"
+                              : r.via
+                                ? "Search lead · unverified"
+                                : "Careers page"}
+                            {r.published
+                              ? ` · published ${r.published}`
+                              : r.updated
+                                ? ` · updated ${r.updated}`
+                                : " · posting date unknown"}
                           </div>
                         </div>
                       </div>
+                      {(r.salary || r.workMode) && (
+                        <p className="mt-2 text-sm font-medium">
+                          {[r.salary, r.workMode].filter(Boolean).join(" · ")}{" "}
+                          <a
+                            href={r.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-xs underline"
+                          >
+                            As listed
+                          </a>
+                        </p>
+                      )}
                       <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{r.snippet}</p>
-                       <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                         <SaveRole company={name} title={r.title} url={r.url}/>
-                        <Button onClick={() => { ask('explore', r, `Explore the role: ${r.title} at ${name} (${r.url}). Break down the core roles and responsibilities, day-to-day expectations, required technical stack/skills, and what the hiring team looks for.`); }} className="flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-primary-foreground">
-                          <FileText className="h-3.5 w-3.5" /> Explore role
+                      <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                        <SaveRole company={name} title={r.title} url={r.url} />
+                        <Button
+                          onClick={() => {
+                            ask(
+                              "explore",
+                              r,
+                              `Analyze ${r.title} at ${name}. Which responsibilities and skills does the posting explicitly require? Separate the evidence from your interpretation of day-to-day work.`,
+                            );
+                          }}
+                          className="flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-primary-foreground"
+                        >
+                          <FileText className="h-3.5 w-3.5" /> Ask AI about this role
                         </Button>
-                        <Button onClick={() => ask('match', r, `Match my resume against ${r.title} at ${name} (${r.url}): 1. Matching Responsibilities & Skills: What specific roles and achievements from my resume align with this job? 2. Fit Assessment & Gaps: Am I a strong, moderate, or stretch fit? What crucial requirements am I missing? 3. Actionable Practice Plan: Exactly what technical topics, case questions, or portfolio work should I practice to bridge the gaps and ace the interview?`)} className="flex items-center gap-1 rounded-lg bg-muted px-3 py-1.5">Match my resume</Button>
-                        <a href={r.url} target="_blank" rel="noreferrer" className="flex items-center gap-1 rounded-lg bg-muted px-3 py-1.5">
+                        <Button
+                          onClick={() =>
+                            ask(
+                              "match",
+                              r,
+                              `Compare my resume with ${r.title} at ${name}. Show evidence for the match, identify gaps and suggest a practice plan.`,
+                            )
+                          }
+                          className="flex items-center gap-1 rounded-lg bg-muted px-3 py-1.5"
+                        >
+                          Match my resume
+                        </Button>
+                        <Link
+                          className="rounded-lg bg-muted px-3 py-1.5"
+                          to="/quiz"
+                          search={{ company: name, role: r.title, url: r.url }}
+                        >
+                          Start Fit Quiz
+                        </Link>
+                        <Button
+                          className="rounded-lg bg-muted px-3 py-1.5"
+                          onClick={() => setBrief(brief === r.url ? "" : r.url)}
+                          aria-expanded={brief === r.url}
+                        >
+                          Application brief
+                        </Button>
+                        <a
+                          href={r.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-1 rounded-lg bg-muted px-3 py-1.5"
+                        >
                           <ExternalLink className="h-3.5 w-3.5" /> Source
                         </a>
                       </div>
+                      {brief === r.url && (
+                        <ApplicationBrief company={name} role={r.title} job={r.url} />
+                      )}
                     </div>
                   ))}
                 </div>
+                {shown.length < roles.length && (
+                  <Button
+                    className="mt-4 w-full rounded-lg border p-3 text-sm"
+                    onClick={() => setLimit((n) => n + 30)}
+                  >
+                    Show {Math.min(30, roles.length - shown.length)} more roles
+                  </Button>
+                )}
               </section>
-
-              {selected && (
-                <section className="rounded-lg p-5">
-                  <h2 className="font-medium">{selected.title}</h2>
-                  <a href={selected.url} target="_blank" rel="noreferrer" className="break-all text-xs text-muted-foreground underline">
-                    {selected.url}
-                  </a>
-                  {selected.loading && (
-                    <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-                      <Loader2 className="h-4 w-4 animate-spin" /> Extracting the job description…
-                    </p>
-                  )}
-                  {selected.error && <p className="mt-3 text-sm text-destructive">{selected.error}</p>}
-                  {selected.content && (
-                    <pre className="mt-3 max-h-96 overflow-y-auto whitespace-pre-wrap font-sans text-sm leading-relaxed">
-                      {selected.content}
-                    </pre>
-                  )}
-                  <p className="mt-3 text-xs text-muted-foreground">This page is now shared with the assistant →</p>
-                  <ApplicationBrief key={selected.url} company={name} role={selected.title} job={selected.content||selected.url} onContext={setBriefContext}/>
-                </section>
-              )}
             </>
           )}
         </div>
         <ChatPanel
           key={name}
           className="h-[calc(100vh-7rem)] lg:sticky lg:top-4"
-           title={focus ? `Career Copilot · ${focus.title}` : selected ? 'Career Copilot · selected role' : `Career Copilot · ${name}`}
-          context={context}
+          title={focus ? `Career Copilot · ${focus.title}` : `Career Copilot · ${name}`}
+          context={`Company: ${name}. Listing links are a sample only. Do not extrapolate a company total.`}
+          employer={{ name, domain: cleanDomain(domain), listings }}
           trigger={trigger}
           suggestions={[
-             selected?'Which of my projects should I emphasize?':`Find the latest sourced roles at ${name}.`,
-             selected?'What should my cover letter communicate?':`What is ${name} currently working on?`,
-             selected?'Help me explain why this company interests me.':`Which teams at ${name} have relevant openings?`,
+            `Find the latest sourced roles at ${name}.`,
+            `What is ${name} currently working on?`,
+            `Which teams at ${name} have relevant openings?`,
           ]}
         />
       </div>
@@ -247,14 +422,19 @@ function CompanyPage() {
   );
 }
 
-function Notice({ children }: { children: React.ReactNode }) {
-  const isSignIn = typeof children === 'string' && children.toLowerCase().includes('sign in');
+function Notice({ children, signIn: isSignIn }: { children: React.ReactNode; signIn: boolean }) {
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/60 p-4 text-sm">
+    <div
+      role="alert"
+      className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-muted/60 p-4 text-sm"
+    >
       <AlertCircle className="h-5 w-5 text-muted-foreground" />
       <span className="flex-1">{children}</span>
       {isSignIn && (
-        <Link to="/resume" className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90">
+        <Link
+          to="/resume"
+          className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:bg-primary/90"
+        >
           Sign in
         </Link>
       )}

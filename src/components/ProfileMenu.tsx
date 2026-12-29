@@ -85,7 +85,7 @@ export function ProfileMenu() {
         <DropdownMenuItem onSelect={() => navigate({ to: "/resume" })}>
           <FileText className="mr-2 h-4 w-4" /> My resume
         </DropdownMenuItem>
-        {isAdmin && <DropdownMenuItem onSelect={async () => { try { const n = await exportFineTuneDataset(); if (!n) alert("No saved chats or submitted quizzes yet."); } catch { alert('Fine-tuning exports are available to admins only.'); } }}>
+        {isAdmin && <DropdownMenuItem onSelect={async () => { try { const n = await exportFineTuneDataset(); if (!n) alert("No chats or submitted quizzes with export consent."); } catch { alert('Fine-tuning exports are available to admins only.'); } }}>
           <Database className="mr-2 h-4 w-4" /> Export fine-tuning data (.jsonl)
         </DropdownMenuItem>}
         {isAdmin && (

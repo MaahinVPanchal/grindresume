@@ -1,32 +1,20 @@
 import { Button } from "@/components/Button";
 import { useEffect, useRef, useState } from "react";
-import ReactMarkdown from "react-markdown";
+import { ChatMarkdown } from "./ChatMarkdown";
+import { evidenceContext, groundedReply, type Evidence } from "@/lib/evidence";
 import { ArrowUp, Bookmark, Brain, Check, Copy, Download, ExternalLink, Loader2, Square } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { saveKeys, useKeys } from "@/lib/keys";
-import { findCareers, listNebiusModels } from "@/lib/research.functions";
+import { listNebiusModels } from "@/lib/research.functions";
 import { FEATURED } from "@/lib/companies";
 import { deepResearch } from "@/lib/deep-research.functions";
 import { getDemoStatus } from "@/lib/demo.functions";
 import { supabase } from "@/integrations/supabase/client";
-import type { Session } from "@supabase/supabase-js";
 import { Link } from '@tanstack/react-router';
 
 type Msg = { role: "user" | "assistant"; content: string };
 type Role = { title: string; url: string; source: string };
 const SAVED = "grinder.savedReplies";
-// Keep only links that look like an individual job posting, not career home pages, news or blogs.
-function isPosting(r: Role) {
-  try {
-    const u = new URL(r.url);
-    const path = u.pathname.toLowerCase();
-    if (/news\.ycombinator|wikipedia|reddit|medium|youtube|glassdoor\.com\/(interview|reviews)/.test(u.hostname + u.pathname)) return false;
-    if (/^(careers?|jobs?)\b|\b(jobs|careers) (at|\|)|interview|blog|news|expanding|^show hn/i.test(r.title.trim()) ) return false;
-    const segs = path.split("/").filter(Boolean);
-    if (/greenhouse|lever\.co|ashbyhq|workable|smartrecruiters|myworkdayjobs|jobvite|icims/.test(u.hostname)) return segs.length >= 2;
-    return /\/(jobs?|positions?|openings?|roles?|careers?)\/[^/]+/.test(path) && segs.length >= 2 && !/\/(search|teams?|locations?)\/?$/.test(path);
-  } catch { return false; }
-}
 function download(text: string, name: string) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
@@ -39,8 +27,10 @@ export function ChatPanel({
   suggestions = [],
   className = "",
   trigger,
+  employer,
 }: {
-  trigger?: { id: number; mode: "explore" | "match"; text: string; target: string; url: string; prepare?: () => Promise<string> } | undefined;
+  employer?: { name: string; domain: string; listings: Evidence[] };
+  trigger?: { id: number; mode: "explore" | "match"; text: string; target: string; url: string } | undefined;
   context?: string;
   title?: string;
   suggestions?: string[];
@@ -77,7 +67,8 @@ export function ChatPanel({
   const [resumeId, setResumeId] = useState("");
   const [target, setTarget] = useState("");
   const [status, setStatus] = useState("");
-  const _careers = useServerFn(findCareers);
+  const [resumeState, setResumeState] = useState<"loading" | "ready" | "error">("loading");
+  const [pendingMatch, setPendingMatch] = useState(false);
   const [company, setCompany] = useState<{ name: string; domain: string } | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [picked, setPicked] = useState<Role[]>([]);
@@ -112,13 +103,21 @@ export function ChatPanel({
   }
 
   useEffect(() => {
-    if (!deep || resumes.length) return;
+    if (!deep) return;
+    let active = true;
+    setResumeState("loading");
     supabase.auth.getSession().then(async ({ data }) => {
-      if (!data.session) return;
+      if (!data.session) return [];
       const r = await supabase.from("resumes").select("id,title").order("updated_at", { ascending: false });
-      if (r.data?.length) { setResumes(r.data); setResumeId((v) => v || r.data?.[0]?.id || ""); }
-    });
-  }, [deep, resumes.length]);
+      if (r.error) throw r.error;
+      return r.data || [];
+    }).then(rows => {
+      if (!active) return;
+      setResumes(rows);
+      setResumeState("ready");
+    }).catch(() => { if (active) setResumeState("error"); });
+    return () => { active = false; };
+  }, [deep]);
 
   useEffect(() => {
     if (!keys.nebius) return;
@@ -137,77 +136,75 @@ export function ChatPanel({
 
   const root = useRef<HTMLDivElement>(null);
   const handled = useRef(0);
-  const researchCache = useRef(new Map<string, Awaited<ReturnType<typeof deepResearch>>>());
   useEffect(() => {
     if (!trigger || handled.current === trigger.id) return;
     // A new action interrupts any reply still streaming, then runs once the chat is free.
     if (busy) { abort.current?.abort(); return; }
     handled.current = trigger.id;
     root.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    setPendingMatch(trigger.mode === "match");
+    setDeep(trigger.mode === "match");
+    setTarget(trigger.target);
+    setPicked([{ title: trigger.target, url: trigger.url, source: "Selected role" }]);
     if (trigger.mode === "match") {
-      setDeep(true); setTarget(trigger.target);
-      setPicked([{ title: trigger.target, url: trigger.url, source: "Selected role" }]);
-      void send(trigger.text, { deep: true, target: trigger.target, roles: [trigger.url], needResume: true });
-    } else void send(trigger.text, trigger.prepare ? { deep: false, prepare: trigger.prepare } : { deep: false });
+      setMsgs([]);
+      setResumeId("");
+      setInput(trigger.text);
+      setErr("");
+    } else void send(trigger.text, { deep: false, target: trigger.target, roles: [trigger.url] });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trigger?.id, busy]);
 
-  async function send(text: string, o?: { deep: boolean; target?: string; roles?: string[]; needResume?: boolean; prepare?: () => Promise<string> }) {
+  async function send(text: string, o?: { deep: boolean; target?: string; roles?: string[] }) {
     if (!text.trim() || busy) return;
     const useDeep = o?.deep ?? deep;
-    const tgt = o?.target ?? target;
-    const roleUrls = o?.roles ?? picked.map((p) => p.url);
-    if (o?.needResume) {
-      const { data: s } = await supabase.auth.getSession();
-      let rid = resumeId;
-      if (s.session && !rid) {
-        const r = await supabase.from("resumes").select("id,title").order("updated_at", { ascending: false });
-        if (r.data?.length) { setResumes(r.data); rid = r.data[0]?.id || ""; setResumeId(rid); }
-      }
-      if (!s.session || !rid) {
-        setMsgs((m) => [...m, { role: "user", content: text }, { role: "assistant", content: "Upload or select your resume first to run the match. [Open my resume →](/resume)" }]);
-        return;
-      }
-      o = { ...o, target: tgt, roles: roleUrls };
-      (o as { rid?: string }).rid = rid;
-    }
-    const useResume = (o as { rid?: string } | undefined)?.rid || resumeId;
+    const current = /\b(current\w*|latest|now|today|recent\w*|this (month|year)|working on|new developments)\b/i.test(text);
+    const detected = FEATURED.find(([name]) => new RegExp("\\b" + name.replaceAll(".", "\\.") + "\\b", "i").test(text));
+    const subject = company || employer || (detected ? {name: detected[0], domain: detected[1]} : null);
+    const tgt = o?.target ?? (target || subject?.name || "");
+    const listings = !o && !useDeep && employer?.listings.length && /\b(roles|openings|vacancies|jobs|listings)\b/i.test(text) ? employer.listings : [];
+    const companyUpdate = current && subject && !/\b(this role|this job|posting|position|salary|work mode)\b/i.test(text);
+    const roleUrls = o?.roles ?? (companyUpdate || listings.length ? [] : picked.map((p) => p.url));
+    const useResume = useDeep ? resumeId : "";
+    if (pendingMatch && useDeep && !useResume) { setErr("Choose the resume you want to compare first."); return; }
+    if (current && !tgt && !roleUrls.length) { setErr("Pick a company with @ or enter a deep research target to check current sources."); return; }
     setErr("");
     if (!keys.nebius && needSignup) { setErr("Sign up free to get 3 free checks a day - no API keys needed."); return; }
     if (!keys.nebius && demoOut) return;
-    const next: Msg[] = [...msgs, { role: "user", content: text }];
+    const next: Msg[] = [...(o?.roles ? [] : msgs.slice(-58)), { role: "user", content: text }];
     setMsgs([...next, { role: "assistant", content: "" }]);
+    setPendingMatch(false);
     setInput("");
     setBusy(true);
     setStatus("");
     abort.current = new AbortController();
     try {
-      let ctx = (context || "").slice(0, 24000);
-      if (o?.prepare) {
-        setStatus("Reading the job posting…");
-        const extra = await o.prepare();
-        if (extra) ctx = `${extra}\n\n${ctx}`.slice(0, 34000);
-        setStatus("");
-      }
-      if (useDeep) {
-        const { data: s } = await supabase.auth.getSession();
-        if (!s.session && !keys.tavily) throw new Error("Sign in to use deep research for free, or add your own Tavily key in Settings.");
-        setStatus(tgt.trim() ? "Researching the role and company…" : "Reading your resume…");
-        if (s.session) void supabase.from("search_history").insert({ user_id: s.session.user.id, kind: "deep_chat", query: text.slice(0, 2000), company: company?.name || tgt.slice(0, 120), urls: roleUrls });
-        // Reuse research for follow-up questions about the same resume and job.
-        const cacheKey = JSON.stringify([useResume, tgt.trim(), roleUrls]);
-        const r = researchCache.current.get(cacheKey) ?? await research({ data: { resumeId: useResume || undefined, target: tgt, roles: roleUrls.length ? roleUrls : undefined, tavilyKey: keys.tavily || undefined, nebiusKey: keys.nebius || undefined } });
+      let ctx = (context || "").slice(0, 3000);
+      let sources: Evidence[] = listings;
+      if (!listings.length && (useDeep || subject || roleUrls.length)) {
+        setStatus(roleUrls.length ? "Reading the job posting…" : "Checking dated company sources…");
+        const topic = /funding|valuation/i.test(text) ? "funding" : /leader|ceo/i.test(text) ? "leadership" :
+          /jobs|hiring|roles/i.test(text) ? "hiring and careers" : /products|research|working on|launch/i.test(text) ? "products and research" : "company updates";
+        const r = await research({ data: {
+          resumeId: useResume || undefined, target: tgt, roles: roleUrls.length ? roleUrls : undefined,
+          company: subject?.name, domain: subject?.domain || undefined, current, topic,
+          tavilyKey: keys.tavily || undefined, nebiusKey: keys.nebius || undefined,
+        } });
         if (!r.ok) throw new Error(r.error);
-        researchCache.current.set(cacheKey, r);
-        ctx = `${ctx}\n\n${r.context}`.slice(0, 45000);
-        setStatus(`${r.sourceCount} sources · ${r.resumeUsed ? "resume facts included" : "no resume"}${r.match ? ` · ${r.match.score}% semantic match` : ""}`);
+        sources = r.sources;
+        ctx = `${ctx}\n\n${r.context}`;
       }
+      if (sources.length) {
+        ctx = `${ctx}\n\n${evidenceContext(sources)}`.slice(0, 45000);
+        setStatus(`Checking citations against ${sources.length} sources…`);
+      } else setStatus("Writing reply…");
+      abort.current.signal.throwIfAborted();
       const token = (await supabase.auth.getSession()).data.session?.access_token;
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         signal: abort.current.signal,
-        body: JSON.stringify({ apiKey: keys.nebius || undefined, model: keys.model || "demo", messages: next, context: ctx || undefined }),
+        body: JSON.stringify({ apiKey: keys.nebius || undefined, model: keys.model || "demo", messages: next, grounded: !!sources.length, context: ctx || undefined }),
       });
       if (res.status === 401 && (res.headers.get("X-Demo-Signup") || res.headers.get("X-Auth-Required"))) { setNeedSignup(true); setErr("Sign up free to get 3 free checks a day - no API keys needed."); setMsgs(msgs); return; }
       if (res.status === 429 && res.headers.get("X-Demo-Limit")) { setDemoLeft(0); setDemoOut(true); setMsgs(msgs); return; }
@@ -234,25 +231,33 @@ export function ChatPanel({
             const d = JSON.parse(p).choices?.[0]?.delta?.content;
             if (d) {
               acc += d;
-              setMsgs([...next, { role: "assistant", content: acc }]);
+              if (!sources.length) setMsgs([...next, { role: "assistant", content: acc }]);
             }
           } catch {
             /* partial */
           }
         }
       }
+      if (!acc) throw new Error("No answer arrived. Please retry.");
+      if (sources.length) {
+        acc = groundedReply(acc, sources);
+        setMsgs([...next, { role: "assistant", content: acc }]);
+      }
+      setStatus("");
       // Persist the full exchange (with grounding context) for the user's history and fine-tuning exports.
       if (acc) {
         const { data: s } = await supabase.auth.getSession();
         if (s.session) {
-          const { error: logErr } = await supabase.from("chat_interactions").insert({ user_id: s.session.user.id, kind: useDeep ? "deep_chat" : o?.prepare ? "explore_role" : "chat", company: company?.name || tgt.slice(0, 120) || title.slice(0, 120), model: keys.model, context: ctx.slice(0, 45000), messages: [...next, { role: "assistant", content: acc }] });
+          const { error: logErr } = await supabase.from("chat_interactions").insert({ user_id: s.session.user.id, kind: useDeep ? "deep_chat" : o?.roles ? "explore_role" : "chat", company: subject?.name || tgt.slice(0, 120) || title.slice(0, 120), model: res.headers.get("X-Chat-Model") || keys.model, context: ctx.slice(0, 45000), messages: [...next, { role: "assistant", content: acc }] });
           if (logErr) console.error("Chat history save failed", logErr.message);
         }
       }
     } catch (e) {
+      setMsgs(msgs);
+      setStatus("");
       if ((e as Error).name !== "AbortError") {
         setErr((e as Error).message.slice(0, 300));
-        setMsgs(next);
+        setInput(text);
       }
     } finally {
       setBusy(false);
@@ -277,6 +282,7 @@ export function ChatPanel({
           ))}
         </select>
       </div>
+      {!!msgs.length && <Button disabled={busy} className="self-end px-4 pt-2 text-xs underline" onClick={() => { setMsgs([]); setResumeId(""); setErr(""); setStatus(""); }}>Start fresh without resume or chat context</Button>}
       <details className="border-b px-4 py-2 text-xs"><summary className="cursor-pointer">Chat appearance</summary><div className="mt-2 flex flex-wrap items-center gap-3"><label>Font <select aria-label="Chat font family" value={font} onChange={e=>setFont(e.target.value)} className="rounded border bg-muted p-1">{['Arial','Georgia','Courier New'].map(f=><option key={f}>{f}</option>)}</select></label><label>Alignment <select aria-label="Chat alignment" value={alignment} onChange={e=>setAlignment(e.target.value as typeof alignment)} className="rounded border bg-muted p-1">{['left','center','right'].map(a=><option key={a}>{a}</option>)}</select></label><label><input type="checkbox" checked={weight} onChange={e=>setWeight(e.target.checked)}/> Bold text</label></div></details>
       <div ref={box} style={{fontFamily:font,fontWeight:weight?700:400,textAlign:alignment}} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4 text-sm">
         {msgs.length === 0 && (
@@ -299,10 +305,10 @@ export function ChatPanel({
               {m.content}
             </div>
           ) : (
-            <div key={i} className="prose-chat">
+            <div key={i} className="prose-chat min-w-0 break-words">
               {m.content ? (
                 <>
-                  <ReactMarkdown>{m.content}</ReactMarkdown>
+                  <ChatMarkdown content={m.content}/>
                   {!(busy && i === msgs.length - 1) && (
                     <div className="mt-1 flex flex-wrap gap-1 text-xs text-muted-foreground">
                       <Button type="button" aria-label="Copy reply" onClick={() => { navigator.clipboard.writeText(m.content); note("Copied"); }} className="inline-flex items-center gap-1 rounded-md px-2 py-1 hover:bg-muted"><Copy className="h-3 w-3" /> Copy</Button>
@@ -318,16 +324,18 @@ export function ChatPanel({
           ),
         )}
         {flash && <p role="status" className="inline-flex items-center gap-1 text-xs text-primary"><Check className="h-3 w-3" />{flash}</p>}
-        {err && <p className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">{err}</p>}
+        {err && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-xs text-destructive">{err} <Button className="underline" onClick={()=>setErr("")}>Dismiss</Button></p>}
       </div>
       {deep && (
         <div className="mx-3 mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-border bg-muted/60 p-2 text-xs">
           <span className="inline-flex items-center gap-1 font-medium text-primary"><Brain className="h-3.5 w-3.5" /> Deep research</span>
-          <select aria-label="Resume for deep research" value={resumeId} onChange={(e) => setResumeId(e.target.value)} className="max-w-[45%] rounded border bg-background/70 p-1">
-            {resumes.length === 0 && <option value="">No saved resume (sign in / upload)</option>}
+          <select aria-label="Resume for deep research" value={resumeId} disabled={busy} onChange={(e) => { if (resumeId) setMsgs([]); setResumeId(e.target.value); }} className="max-w-[45%] rounded border bg-background/70 p-1">
+            <option value="">{resumeState === "loading" ? "Loading resumes…" : resumeState === "error" ? "Resumes unavailable" : !resumes.length ? "No saved resume" : "Don’t use a resume"}</option>
             {resumes.map((r) => <option key={r.id} value={r.id}>Using: {r.title}</option>)}
           </select>
           <input aria-label="Target role or job URL" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="Role + company, or job URL" className="min-w-40 flex-1 rounded border bg-background/70 p-1 outline-none" />
+          {pendingMatch && <p>Choose a resume and send the prompt to compare it with this role. <Link to="/resume" className="underline">Manage resumes</Link></p>}
+          {resumeId && <p>Selected resume details go to the AI provider and are saved with this chat. <Button className="underline" disabled={busy} onClick={() => { setResumeId(""); setMsgs([]); setStatus(""); }}>Detach and start fresh</Button></p>}
           {status && !busy && <span className="text-muted-foreground">{status}</span>}
         </div>
       )}
@@ -336,7 +344,7 @@ export function ChatPanel({
           <div className="flex items-center justify-between gap-2"><span className="font-medium">@{company.name} · job links ({picked.length}/3)</span>{careerSite && <a href={careerSite} target="_blank" rel="noreferrer" className="ml-auto inline-flex items-center gap-1 text-primary underline">Website <ExternalLink className="h-3 w-3" /></a>}<Button type="button" aria-label="Clear company" onClick={() => { setCompany(null); setRoles([]); setPicked([]); setCareerSite(""); setRolesState(""); }} className="px-1 text-muted-foreground"><span aria-hidden="true">×</span><span className="sr-only">Clear company</span></Button></div>
           {picked.length < 3 && <div className="mt-1 flex gap-1"><input aria-label="Job link" value={linkDraft} onChange={(e) => setLinkDraft(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addLink(); } }} placeholder="https://… job posting link" className="min-w-0 flex-1 rounded border bg-background/70 p-1 outline-none" /><Button type="button" onClick={addLink} className="rounded border px-2 hover:bg-accent">Add</Button></div>}
           {rolesState && <p className="mt-1 text-muted-foreground">{rolesState}</p>}
-          <div className="mt-1 flex flex-wrap gap-1">{picked.map((r) => <span key={r.url} className="inline-flex max-w-full items-center gap-1 rounded-full border bg-primary px-2 py-0.5 text-primary-foreground"><span className="truncate">{r.title}</span><Link to="/quiz" search={{ company: company.name, url: r.url }} className="underline">Quiz</Link><button type="button" aria-label="Remove link" onClick={() => togglePick(r)}>×</button></span>)}</div>
+          <div className="mt-1 flex flex-wrap gap-1">{picked.map((r) => <span key={r.url} className="inline-flex max-w-full items-center gap-1 rounded-full border bg-primary px-2 py-0.5 text-primary-foreground"><span className="truncate">{r.title}</span><Link to="/quiz" search={{ company: company.name, url: r.url }} className="underline">Quiz</Link><Button type="button" aria-label="Remove link" onClick={() => togglePick(r)}>×</Button></span>)}</div>
         </div>
       )}
       {saved.length > 0 && (
@@ -357,13 +365,13 @@ export function ChatPanel({
             <Link to="/resume" className="rounded-md bg-primary px-3 py-1.5 font-medium text-primary-foreground hover:bg-primary/90">
               Sign up or sign in
             </Link>
-            <button
+            <Button
               type="button"
               className="ml-2 underline text-muted-foreground hover:text-foreground"
               onClick={() => window.dispatchEvent(new Event("grinder-open-keys"))}
             >
               or use my own keys
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -379,7 +387,7 @@ export function ChatPanel({
       )}
       {!keys.nebius && !needSignup && !demoOut && demoLeft !== null && (
         <p className="mx-3 mt-2 text-xs text-muted-foreground" aria-live="polite">
-          {demoLeft} free check{demoLeft === 1 ? "" : "s"} left today · <button type="button" className="underline" onClick={() => window.dispatchEvent(new Event("grinder-open-keys"))}>use my own keys</button>
+          {demoLeft} free check{demoLeft === 1 ? "" : "s"} left today · <Button type="button" className="underline" onClick={() => window.dispatchEvent(new Event("grinder-open-keys"))}>use my own keys</Button>
         </p>
       )}
       <form
@@ -394,7 +402,7 @@ export function ChatPanel({
           aria-label="Deep research"
           aria-pressed={deep}
           title="Deep research: use your resume and live role research"
-          onClick={() => setDeep((v) => !v)}
+          disabled={busy} onClick={() => { if (resumeId) setMsgs([]); setDeep((v) => !v); setPendingMatch(false); setResumeId(""); }}
           className={`grid h-9 w-9 place-items-center rounded-full ${deep ? "bg-primary text-primary-foreground shadow-[0_0_12px_var(--primary)]" : "text-muted-foreground hover:bg-accent"}`}
         >
           <Brain className="h-4 w-4" />
@@ -413,7 +421,7 @@ export function ChatPanel({
             }
           }}
           placeholder={deep ? "e.g. Write a cover letter for this role…" : "Message GrinderResume… type @ to pick a company"}
-          className="flex-1 resize-none bg-transparent px-2 py-1 text-sm outline-none"
+          className="min-w-0 flex-1 resize-none bg-transparent px-2 py-1 text-sm outline-none"
         />
         {busy ? (
           <Button type="button" onClick={() => abort.current?.abort()} className="grid h-9 w-9 place-items-center rounded-full bg-primary text-primary-foreground">
