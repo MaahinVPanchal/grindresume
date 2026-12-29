@@ -39,6 +39,6 @@ export function CompanyConfirmation({ employer, saved, onSaved }: { employer: { 
     {confirmed && <Button aria-label={`Remove ${employer.name} from catalog`} title="Remove from catalog" disabled={!!busy} className="rounded-md border px-3 py-2" onClick={async () => {
       setBusy('remove');
       try { const { error } = await supabase.from('shared_companies').delete().eq('name_key',employer.key); if (error) throw error; setConfirmed(false); setMessage('Removed from the catalog.'); onSaved(); } catch { setMessage('Could not remove company. Please retry.'); } finally { setBusy(''); }
-    }}><Trash2 className="h-3 w-3"/></Button>}</div>
+    }}><Trash2 className="mr-1 inline h-3 w-3"/>Revoke sharing</Button>}</div>
   </div>;
 }

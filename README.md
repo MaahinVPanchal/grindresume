@@ -50,19 +50,19 @@ The goal is not to claim that general-purpose AI cannot help with applications. 
 | --- | --- |
 | **Company discovery** | Search by company name or website, with optional job-title and location filters. Browse featured and confirmed community companies. |
 | **YC Explorer** | Search startups by name, product or industry, filter to hiring companies, and browse 60 companies per page. |
-| **Open-role research** | Read official careers pages and public Greenhouse, Ashby and Lever boards first; use Tavily research as a fallback. Availability depends on the source site. |
-| **Explore role** | Send the clicked job to Career Copilot for its responsibilities, day-to-day work and requirements, rather than a generic company summary. |
+| **Open-role research** | Count distinct listing links in one timestamped snapshot. Browse 30 at a time, filter the full result set and verify search leads at the source. Salary and work mode appear when supplied explicitly by supported sources. |
+| **Ask AI about this role** | Read the selected posting and show linked excerpts separately from AI interpretation. Current company updates require sources with publication dates in the past year. |
 | **Match my resume** | Attach a saved resume and the clicked job to Deep Research for matching evidence, a fit verdict, gaps and a practice plan. |
 | **Career Copilot** | Ask follow-up questions, select a Nebius model, copy responses or download text. `@company` lets you supply up to three job links. |
 | **Resume workspace** | Upload text-based PDF or DOCX files, inspect extracted text, edit structured sections, autosave privately and restore saved versions. |
 | **Document templates** | Use five professional layouts with synchronized previews, font and weight controls, borders and alignment, then export PDF or Word. |
 | **Cover-letter guidance** | Request a grounded draft in Copilot or prepare an editable Application Brief with a text download. There is no separate Cover Letter Studio yet. |
-| **Fit quiz** | Enter a company, paste a job description and optionally select a saved resume. Answer three generated questions yourself and receive scores, strengths and gaps. No job URL extraction is needed. |
+| **Fit quiz** | Start from a listing or saved role. Review the imported description or paste at least 100 characters. Optionally select a resume before generating three questions. |
 | **Saved roles** | Keep selected roles and application status in your account. |
 | **Community employers** | Opt in to employer sharing and explicitly confirm each official website before publication. Private resume details are not community catalog content. |
 | **Account settings** | Save and update Tavily/Nebius keys and the selected model instead of re-entering them on each sign-in. See the security caveat below. |
 | **Admin console** | Authorized admins can inspect user/query totals, recent records, storage usage, JSON data and a conversational JSONL preview before download. |
-| **Fine-tuning export** | Export recorded chat exchanges and submitted quiz evaluations as Nebius-compatible conversational examples. Review the data before training. |
+| **Fine-tuning export** | Admins can export opted-in accounts’ recorded chat exchanges and submitted quiz evaluations as Nebius-compatible conversational examples. Review the data before training. |
 
 **Fact-preserving by design:** resume suggestions require approval before changing the canonical resume. AI is instructed not to invent experience, dates, skills or results. These safeguards reduce risk; generated output still needs human review.
 
@@ -90,10 +90,10 @@ The administrator screenshot intentionally shows the login rather than private u
 2. **Connect providers:** open **Connect keys**, enter your Tavily and Nebius keys, choose an available Nebius model, and save. Provider usage can incur charges.
 3. **Prepare your evidence:** upload a PDF/DOCX resume, inspect the extracted source, correct any parsing mistakes, choose a template and save. Try a PDF or Word export.
 4. **Find a role:** search a company on **Discover**, or select one in **YC Explorer**. Run careers research and choose an actual job listing.
-5. **Understand the job:** click **Explore role**. The selected job and breakdown question are sent to Career Copilot.
-6. **Evaluate your fit:** click **Match my resume** with a saved resume available. Read the evidence, gaps and practice suggestions. Follow up with: “Am I a good fit, and why this company?”
+5. **Understand the job:** click **Ask AI about this role**. The selected job and breakdown question are sent to Career Copilot.
+6. **Evaluate your fit:** click **Match my resume**, choose a resume and review the prompt before sending. Read the evidence, gaps and practice suggestions. Follow up with: “Am I a good fit, and why this company?”
 7. **Prepare an application:** ask Copilot to draft a cover letter using only verified resume facts, or use the Application Brief. Review and edit before sending.
-8. **Test your own reasoning:** open **Fit quiz**, enter the company and paste at least 100 characters of job description. Select a resume if desired, generate three questions, type your own answers and submit for feedback. Pasting into answer fields is disabled, but this is not proof of authorship.
+8. **Test your own reasoning:** choose **Start Fit Quiz** on a listing or enter a company and description manually. Select a resume if desired, generate three questions, type your own answers and submit for feedback. Pasting into answer fields is disabled, but this is not proof of authorship.
 9. **Revisit your work:** check saved resumes, versions, roles and quiz records in your account.
 10. **Inspect training data:** an authorized admin opens `/admin`, reviews totals and storage, then selects **Fine-tuning export (.jsonl)** to inspect examples and validation results before downloading.
 
@@ -233,7 +233,7 @@ Example structure with synthetic, non-personal content:
 ### Review, export and train
 
 1. Generate useful interactions and submit quizzes. Unsubmitted quizzes are not training examples; chats from before logging was introduced cannot be recovered by the export.
-2. For your own rows, use **Export fine-tuning data** in the profile menu. This path downloads directly; the in-app preview is currently an **admin-console** feature.
+2. In **Resume data use & employer sharing**, opt in only if you want past and future chats and submitted quizzes included in fine-tuning exports. Revoking consent excludes the account from subsequent exports. Earlier downloads cannot be recalled.
 3. For the admin dataset, open `/admin` → **Fine-tuning export (.jsonl)**. Review example count, byte size, validation issues and individual examples before download.
 4. Review privacy, consent, factual accuracy and quality. Remove sensitive details, weak answers and duplicates; reserve a held-out evaluation set. Logging everything is not the same as curating good training data.
 5. Open Nebius **Data Lab**, upload the JSONL as a **Conversational** dataset, and follow the current [Nebius fine-tuning guide](https://docs.tokenfactory.nebius.com/post-training/how-to-fine-tune). Use a supported trainable base model and review costs before starting.
@@ -250,7 +250,7 @@ This is a browser-memory export, **not a tested 50 GB streaming pipeline**. It d
 ## Data, privacy and current limits
 
 - **Account-backed data:** structured resumes, versions, source text/original uploads, saved roles, cached application research, quiz questions/submissions, recorded searches and completed Copilot exchanges.
-- **Training context:** recorded exchanges may contain resume and job context. An authorized admin dataset can contain data from multiple accounts. Obtain appropriate consent and remove personal data before external training or redistribution.
+- **Training consent** defaults to off. Apply `drizzle/migrations/0011_training_consent.sql` before deploying the new controls. It restricts the admin dataset to opted-in accounts. Chat context may include resume details. Review all examples for sensitive data before use.
 - **Access scope:** ordinary application rows and resume files use owner-scoped access policies; cross-account admin views are privileged. Do not describe user data as inaccessible to authorized admins.
 - **Provider keys:** currently stored in owner-scoped account rows and browser local storage. **Application-level encryption is not implemented.** Avoid shared devices; production hardening should move key handling to a server-side encrypted secret store.
 - **External services:** Tavily researches public websites; private resumes are not sent to those websites. Nebius receives the prompt/context needed for the selected AI task.
@@ -290,7 +290,7 @@ Keep TanStack Start routing and the existing Cloudflare-targeted server configur
 | Google sign-in fails | Verify Google is actually configured and the current origin/callback is allowed in Cloud settings. |
 | Admin says “Admins only” | The account needs an authorized backend role; a strong password alone does not grant access. |
 | Admin storage stays loading on a fresh backend | Check `has_role`, admin RPC dependencies and migration provisioning; the clone is not a complete admin bootstrap. |
-| Training export is empty | Create completed recorded chats or submit quizzes. Existing unsubmitted quiz drafts do not qualify. |
+| Training export is empty | Check for accounts that have opted in and have completed chats or submitted quizzes. |
 | A screen appears outdated | Reload without cache and check you are viewing the expected deployment/version. |
 
 ## Contributing and acknowledgments

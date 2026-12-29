@@ -15,7 +15,7 @@ import { Button } from './Button';
 import { Icon, ResumeEditor, ResumeField, type AssistantTarget } from './ResumeEditor';
 import { ResumePreview } from './ResumePreview';
 import { ResumeFormatting } from './ResumeFormatting';
-import { CompanySharing } from './CompanySharing';
+import { ResumePrivacy } from './ResumePrivacy';
 import { EmployerReview } from './EmployerReview';
 import { AtsCheck } from './AtsCheck';
 import type { Session as AuthSession } from '@supabase/supabase-js';
@@ -29,7 +29,7 @@ export function ResumeWorkspace({ jobURL='', target='' }: { jobURL?: string; tar
   const [session,setSession]=useState<AuthSession|null>(null);
   const [authReady,setAuthReady]=useState(false);
   const [rows,setRows]=useState<Row[]>([]);
-  const [loadingRows,setLoadingRows]=useState(false);
+  const [loadingRows,setLoadingRows]=useState(true);
   const [resume,setResume]=useState<Resume|null>(null);
   const [active,setActive]=useState<Row|null>(null);
   const [title,setTitle]=useState('My resume');
@@ -124,10 +124,11 @@ export function ResumeWorkspace({ jobURL='', target='' }: { jobURL?: string; tar
     {error&&<div role="alert" className="mb-4 flex items-center justify-between rounded-md border bg-glass-strong p-3 text-sm text-destructive">{error}<Icon label="Dismiss error" onClick={()=>setError('')}><X/></Icon></div>}
     {busy&&resume&&<p role="status" className="mb-3 flex items-center gap-2 text-sm"><Loader2 className="h-4 w-4 animate-spin"/>{busy}{progress>0&&` · ${progress}%`}</p>}
     {saveStatus.startsWith('Save failed')&&resume&&<Button className={`${secondary} mb-3`} onClick={()=>setResume({...resume})}>Retry saving</Button>}
+    {!reviewEmployers && <ResumePrivacy key={session.user.id} userId={session.user.id} resume={resume}/>}
     {!resume?<>
       <div className="flex flex-wrap items-center justify-between gap-4 py-7"><div><p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Your next chapter</p><h1 className="font-display text-5xl">Resume workspace</h1><p className="mt-3 text-muted-foreground">Your experience. A stronger first impression.</p></div></div>
       <div onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);const f=e.dataTransfer.files[0];if(f&&!busy)void upload(f);}} className={`resume-upload my-5 rounded-lg border-2 border-dashed glass py-12 text-center ${dragging?'ring-2 ring-ring':''}`}>
-        <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-lg bg-sage/35"><Upload className="h-6 w-6"/></div><h2 className="font-display text-3xl">Start with your resume</h2><p className="mt-2 text-sm text-muted-foreground">Drop your PDF or DOCX here · up to 20 MB</p><Button disabled={!!busy} className={`${primary} mt-6`} onClick={()=>input.current?.click()}>{busy?<Loader2 className="h-4 w-4 animate-spin"/>:<Upload className="h-4 w-4"/>}{busy||'Upload resume'}</Button>{busy&&<><progress max={100} value={progress} className="mx-auto mt-4 block h-2 w-56 accent-primary"/><p role="status" className="mt-2 text-xs text-muted-foreground">{progress}%</p></>}
+        <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-lg bg-sage/35"><Upload className="h-6 w-6"/></div><h2 className="font-display text-3xl">Start with your resume</h2><p className="mt-2 text-sm text-muted-foreground">Drop your PDF or DOCX here · up to 20 MB</p><p className="mx-auto mt-2 max-w-md text-xs text-muted-foreground">We save the file privately and send extracted text to the AI provider to organize it. Review data use above before uploading.</p><Button disabled={!!busy} className={`${primary} mt-6`} onClick={()=>input.current?.click()}>{busy?<Loader2 className="h-4 w-4 animate-spin"/>:<Upload className="h-4 w-4"/>}{busy||'Upload resume'}</Button>{busy&&<><progress max={100} value={progress} className="mx-auto mt-4 block h-2 w-56 accent-primary"/><p role="status" className="mt-2 text-xs text-muted-foreground">{progress}%</p></>}
       </div>
       <div className="flex items-center justify-between border-b py-5"><h2 className="text-lg font-semibold">Your resumes</h2><Button className="flex items-center gap-2 text-sm" disabled={!!busy} onClick={()=>{setBusy('Creating resume');create(blankResume()).catch(e=>setError(e.message)).finally(()=>setBusy(''));}}>+ Create from scratch</Button></div>
       {loadingRows?<p className="py-8 text-sm text-muted-foreground">Loading resumes…</p>:rows.length===0?<p className="py-8 text-sm text-muted-foreground">No resumes yet.</p>:<div className="grid gap-3 py-5 sm:grid-cols-2 lg:grid-cols-3">{rows.map(row=><Button key={row.id} onClick={()=>open(row)} className="flex items-center gap-4 rounded-lg glass p-5 text-left"><FileText className="h-8 w-8 text-muted-foreground"/><div className="min-w-0"><div className="truncate font-medium">{row.title}</div><div className="mt-1 text-xs text-muted-foreground">Edited {new Date(row.updated_at).toLocaleDateString()}</div></div></Button>)}</div>}
@@ -141,8 +142,8 @@ export function ResumeWorkspace({ jobURL='', target='' }: { jobURL?: string; tar
         <div className="flex items-center gap-2">Accent{(['charcoal','green','blue'] as const).map(accent=><Button key={accent} aria-label={`${accent} accent`} title={`${accent} accent`} onClick={()=>change({...resume,format:{...resume.format,accent}})} className={`resume-swatch swatch-${accent} ${resume.format.accent===accent?'ring-2 ring-ring ring-offset-2':''}`}/>)}</div>
         <Button className="ml-auto underline" onClick={()=>setModal('source')}>Original resume</Button><Button disabled={!!busy} onClick={()=>input.current?.click()} className="underline">Import another</Button>
       </div>
+      {resume.format.fontSize < 10 && <p role="status" className="mb-4 rounded-md border bg-peach/25 p-3 text-sm"><AlertCircle className="mr-2 inline h-4 w-4"/>{resume.format.fontSize} pt body text may be hard to read in print or on a phone. <Button className="underline" onClick={()=>change({...resume,format:{...resume.format,fontSize:10}})}>Use 10 pt</Button></p>}
       <ResumeFormatting resume={resume} change={change}/>
-      <CompanySharing resume={resume} userId={session.user.id}/>
       {resume.reviewNotes.length>0&&<details className="mb-4 rounded-md bg-peach/25 px-4 py-3 text-sm"><summary className="cursor-pointer font-medium">Review imported information ({resume.reviewNotes.length})</summary><ul className="mt-2 list-disc space-y-1 pl-5">{resume.reviewNotes.map((note,i)=><li key={i}>{note}</li>)}</ul></details>}
       <div className="mb-3 flex border-b lg:hidden">{['editor','preview'].map(t=><Button key={t} onClick={()=>setTab(t)} className={`flex-1 py-2 text-sm capitalize ${tab===t?'border-b-2 border-primary font-semibold':'text-muted-foreground'}`}>{t}</Button>)}</div>
       <div className="resume-workspace grid overflow-hidden rounded-lg border bg-glass-strong lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]">

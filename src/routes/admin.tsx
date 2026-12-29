@@ -188,7 +188,7 @@ function ExportPreview({ lines, onClose, base }: { lines: string[]; onClose: () 
           <div><p className="text-xs text-muted-foreground">Format</p><p className={`text-xl font-semibold ${issues.length ? "text-destructive" : ""}`}>{issues.length ? `${issues.length} issues` : "✓ Conversational"}</p></div>
         </div>
         {issues.length > 0 && <ul className="mb-3 max-h-32 overflow-y-auto rounded-md bg-muted p-3 text-xs text-destructive">{issues.slice(0, 50).map((x, k) => <li key={k}>Line {x.line}: {x.message}</li>)}</ul>}
-        {lines.length === 0 ? <p className="text-sm text-muted-foreground">No chats or submitted quizzes yet.</p> : <>
+        {lines.length === 0 ? <p className="text-sm text-muted-foreground">No chats or submitted quizzes with export consent.</p> : <>
           <div className="mb-2 flex items-center gap-2 text-sm">
             <Button className={secondary} disabled={i === 0} onClick={() => setI(i - 1)}>Previous</Button>
             <span>Line {i + 1} of {lines.length}</span>
@@ -198,7 +198,18 @@ function ExportPreview({ lines, onClose, base }: { lines: string[]; onClose: () 
         </>}
         <div className="mt-4 flex justify-end gap-2">
           <Button className={secondary} onClick={onClose}>Close</Button>
-          <Button className={primary} disabled={!lines.length} onClick={() => downloadParts(lines, base)}><Download className="h-4 w-4" />Download {parts > 1 ? `${parts} files` : "file"}</Button>
+          <Button className={primary} disabled={!lines.length} onClick={async () => {
+            const {data, error} = await rpc("admin_dataset");
+            if (error || !data) { alert("Could not recheck export permissions."); return; }
+            const current = data as {chats: ChatRow[]; quizzes: QuizRow[]};
+            const fresh = buildLines(current.chats, current.quizzes);
+            if (fresh.length !== lines.length || fresh.some((line,index) => line !== lines[index])) {
+              onClose();
+              alert("The approved dataset changed. Reopen the preview before downloading.");
+              return;
+            }
+            downloadParts(fresh, base);
+          }}><Download className="h-4 w-4" />Download {parts > 1 ? `${parts} files` : "file"}</Button>
         </div>
       </div>
     </div>

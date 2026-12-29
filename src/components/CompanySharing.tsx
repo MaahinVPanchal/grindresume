@@ -6,16 +6,16 @@ import { supabase } from '@/integrations/supabase/client';
 import type { CompanyProfile } from '@/lib/company-profile';
 import { CompanyConfirmation } from './CompanyConfirmation';
 
-export function CompanySharing({ resume, userId }: { resume: Resume; userId: string }) {
+export function CompanySharing({ resume, userId }: { resume: Resume | null; userId: string }) {
   const [share, setShare] = useState<boolean | null>(null);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState<CompanyProfile[]>([]);
   const [revision, setRevision] = useState(0);
   const [loaded, setLoaded] = useState(false);
-  const employers = employersFrom(resume);
+  const employers = resume ? employersFrom(resume) : [];
 
-  useEffect(() => { getSharing().then(setShare).catch(() => { setShare(false); setError('Could not load sharing preferences. Please refresh.'); }); }, [userId]);
+  useEffect(() => { getSharing().then(setShare).catch(() => { setError('Could not load sharing preferences. Please refresh.'); }); }, [userId]);
   useEffect(() => {
     if (!share) { setLoaded(false); return; }
     let active = true;
@@ -44,11 +44,11 @@ export function CompanySharing({ resume, userId }: { resume: Resume; userId: str
         <p className="mt-1 text-xs text-muted-foreground">
           Only approved company details are shared — never your name, job titles or dates. Confirm each official website before it appears. Turn sharing off to remove your contributions.
         </p>
-        <p className="mt-1 text-xs text-muted-foreground">Tip: on LinkedIn, open your profile → More → Save to PDF, then import that PDF here to bring in your work history.</p>
+        <p role="status" className="mt-1 text-xs">{pending ? 'Saving…' : share === null ? (error ? 'Sharing status unknown' : 'Checking sharing…') : share ? (loaded ? `${saved.length} approved companies · uncheck to revoke all` : 'Sharing enabled') : 'Sharing off'}</p>
         {error && <p role="alert" className="mt-1 text-xs text-destructive">{error}</p>}
       </div>
     </div>
-    {share && (loaded ? <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">{all.length ? all.map(e => <CompanyConfirmation key={`${e.key}-${saved.find(c => c.key === e.key)?.website || 'new'}`} employer={e} saved={saved.find(c => c.key === e.key)} onSaved={() => setRevision(r => r+1)}/>) : <p className="text-xs text-muted-foreground">No employers found. Add company names in your experience section.</p>}</div> : <p className="mt-3 text-xs text-muted-foreground">Loading your companies…</p>)}
+    {share && (loaded ? <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">{all.length ? all.map(e => <CompanyConfirmation key={`${e.key}-${saved.find(c => c.key === e.key)?.website || 'new'}`} employer={e} saved={saved.find(c => c.key === e.key)} onSaved={() => setRevision(r => r+1)}/>) : <p className="text-xs text-muted-foreground">No companies to review. Open a resume with work experience to add employers.</p>}</div> : <p className="mt-3 text-xs text-muted-foreground">Loading your companies…</p>)}
     </section>
   );
 }

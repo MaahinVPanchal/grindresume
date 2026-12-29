@@ -78,6 +78,13 @@
       "when": 1793043687873,
       "tag": "0010_protect_upload_processing_receipts",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798502400000,
+      "tag": "0011_training_consent",
+      "breakpoints": true
     }
   ]
 }
