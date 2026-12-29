@@ -68,7 +68,7 @@ export function ResumeWorkspace({ jobURL='', target='' }: { jobURL?: string; tar
     const timer=setTimeout(async()=>{
       setSaveStatus('Saving…');
       const updated_at=new Date().toISOString();
-      const {error}=await supabase.from('resumes').update({data:resume as unknown as Json,title,updated_at}).eq('id',active.id);
+      const {error}=await supabase.from('resumes').update({data:resume as unknown as NonNullable<Json>,title,updated_at}).eq('id',active.id);
       if(number!==revision.current)return;
       setSaveStatus(error?'Save failed — retry':'Saved');
       if(!error)setRows(old=>old.map(r=>r.id===active.id?{...r,data:resume as unknown as Json,title,updated_at}:r));
@@ -86,10 +86,10 @@ export function ResumeWorkspace({ jobURL='', target='' }: { jobURL?: string; tar
   function open(row:Row){const data=validateSaved(row.data);if(!data){setError('This saved resume could not be read.');return;}setActive(row);setResume(data);setTitle(row.title);setExtracted(row.extracted_text);setPast([]);setFuture([]);setSelected('');setError('');}
   async function create(data:Resume,original_path:string|null=null,text=''){
     if(!session)throw new Error('Sign in to save your resume.');
-    const {data:row,error}=await supabase.from('resumes').insert({user_id:session.user.id,title:original_path?original_path.split('/').pop()?.slice(37).replace(/\.(pdf|docx)$/i,'')||'My resume':'My resume',data:data as unknown as Json,original_path,extracted_text:text}).select().single();
+    const {data:row,error}=await supabase.from('resumes').insert({user_id:session.user.id,title:original_path?original_path.split('/').pop()?.slice(37).replace(/\.(pdf|docx)$/i,'')||'My resume':'My resume',data:data as unknown as NonNullable<Json>,original_path,extracted_text:text}).select().single();
     if(error||!row)throw new Error('The resume could not be saved. Please retry.');
     setRows(old=>[row,...old]);open(row);
-    await supabase.from('resume_versions').insert({resume_id:row.id,user_id:session.user.id,data:data as unknown as Json,label:original_path?'Original import':'Initial resume'});
+    await supabase.from('resume_versions').insert({resume_id:row.id,user_id:session.user.id,data:data as unknown as NonNullable<Json>,label:original_path?'Original import':'Initial resume'});
   }
   async function upload(file:File){
     if(!session)return;
@@ -112,7 +112,7 @@ export function ResumeWorkspace({ jobURL='', target='' }: { jobURL?: string; tar
     }catch(e){setError(e instanceof Error?e.message:'This file could not be read. Try a text-based PDF or DOCX.');if(originalPath)await supabase.storage.from('resumes').remove([originalPath]);}
     finally{setBusy('');if(input.current)input.current.value='';}
   }
-  async function snapshot(){if(!resume||!active||!session)return;setBusy('Saving version');const {error}=await supabase.from('resume_versions').insert({resume_id:active.id,user_id:session.user.id,data:resume as unknown as Json,label:`${title} · saved version`});setBusy('');if(error)setError('Version could not be saved.');else setSaveStatus('Version saved');}
+  async function snapshot(){if(!resume||!active||!session)return;setBusy('Saving version');const {error}=await supabase.from('resume_versions').insert({resume_id:active.id,user_id:session.user.id,data:resume as unknown as NonNullable<Json>,label:`${title} · saved version`});setBusy('');if(error)setError('Version could not be saved.');else setSaveStatus('Version saved');}
   async function history(){if(!active)return;setModal('history');const {data,error}=await supabase.from('resume_versions').select('*').eq('resume_id',active.id).order('created_at',{ascending:false});if(error)setError('Version history could not load.');else setVersions(data||[]);}
   async function download(kind:'pdf'|'docx'){if(!resume)return;setBusy('Preparing download');setError('');try{if(kind==='pdf')await exportPDF(resume,title);else await exportDOCX(resume,title);}catch{setError('Download failed. Your resume is unchanged; please retry.');}finally{setBusy('');}}
   const fileInput=<input ref={input} type="file" accept=".pdf,.docx" className="hidden" aria-label="Upload resume file" onChange={e=>{const f=e.target.files?.[0];if(f)void upload(f);}}/>;
