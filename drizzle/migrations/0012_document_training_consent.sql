@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.training_consent IS 'User-controlled opt-in for including chat and submitted quiz history in authorized fine-tuning exports.';

@@ -363,6 +363,22 @@ export type Database = {
         }
         Relationships: []
       }
+      training_consent: {
+        Row: {
+          granted_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          granted_at?: string
+          user_id?: string
+        }
+        Update: {
+          granted_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_api_keys: {
         Row: {
           model: string
