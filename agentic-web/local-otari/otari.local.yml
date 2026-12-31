@@ -1,0 +1,35 @@
+# Local-only gateway. Existing Ollama listens on the WSL host loopback, so runtime
+# uses Docker host networking but Otari itself must bind only 127.0.0.1.
+database_url: "sqlite:////data/otari.db"
+host: "127.0.0.1"
+port: 8000
+public_base_url: "http://localhost:8000"
+cors_allow_origins:
+  - "http://127.0.0.1:8080"
+  - "http://localhost:8081"
+  - "http://127.0.0.1:8090"
+  - "http://localhost:8091"
+default_pricing: false
+require_pricing: true
+providers:
+  ollama:
+    api_base: "http://127.0.0.1:11434"
+pricing:
+  "ollama:qwen3:4b":
+    input_price_per_million: 0.0
+    output_price_per_million: 0.0
+rate_limit_rpm: 24
+web_fetch_enabled: false
+files_api_enabled: false
+web_search_workspace_default: false
+code_execution_workspace_default: false
+budgets:
+  local-career:
+    max_budget: 0.01
+    reset_alignment: calendar_day
+api_keys:
+  career-demo:
+    secret: ${CAREER_LOCAL_API_KEY}
+    user_id: career-demo
+    ceiling: local-career
+    scopes: ["inference:run"]

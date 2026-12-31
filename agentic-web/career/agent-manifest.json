@@ -14,7 +14,9 @@
         "What gaps does the sample candidate have for GR-101?",
         "What recruiter update appears in the sample inbox?",
         "Ask the Cedar Employer Board for its Boston roles.",
-        "Can you send my real resume to employers?"
+        "Can you send my real resume to employers?",
+        "Shortlist GR-101, then show my fictional workspace.",
+        "Record a fictional intent for my shortlisted role with February 2027 availability; ask me to confirm."
       ]
     }
   ],
@@ -75,8 +77,10 @@
       "get_career_state",
       "search_roles",
       "assess_fit",
-      "read_inbox_fixture"
+      "read_inbox_fixture",
+      "save_demo_role",
+      "remove_demo_role",
+      "record_demo_intent"
     ]
   }
 }
-

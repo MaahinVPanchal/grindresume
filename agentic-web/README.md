@@ -1,6 +1,6 @@
 # GrinderResume – Open Agentic Web prototype
 
-This standalone, read-only browser research prototype is intentionally isolated from the real TanStack/Supabase application. It uses public synthetic records, the existing cream/peach/sage theme, and the upstream patched nsdeploy runtime from Cognizant agentic-web commit 9211d76cf2d532b027127bc1aca3ef78b112964b (Apache 2.0, runtime license included). No private applicant files, environment secrets or real Gmail access are used.
+This standalone, fictional browser research prototype is intentionally isolated from the real TanStack/Supabase application. It uses public synthetic records, the existing cream/peach/sage theme, and the upstream patched nsdeploy runtime from Cognizant agentic-web commit 9211d76cf2d532b027127bc1aca3ef78b112964b (Apache 2.0, runtime license included). No private applicant files, environment secrets or real Gmail access are used.
 
 ## Run locally (Node 22+)
 Launch the vendored, unchanged upstream local server from this worktree (two terminals):
@@ -33,7 +33,7 @@ node agentic-web-reference/conformance/check_site.mjs http://127.0.0.1:8080/ --l
 Publish career and cedar directories independently on HTTPS with CORS for public manifest, resolved JSON, discovery, runtime and bridge resources (serve dotfiles). Do not host private assets; all files here are public synthetic data. Replace local partner URL in career HOCON tool, link_labels and instructions, data.js peer and index link; replace allowed_peers origin in career manifest, and callerOrigins in cedar bridge. Rebuild with upstream build_network.mjs (omit --check to regenerate) and rerun conformance at deployed URLs. The runtime's browser model exchange needs a compatible CORS-enabled provider; provision a capped mechanism for judges before public submission. No paid keys are supplied.
 
 ## Limits
-No real job discovery, Gmail, background schedule, autonomous application or email, NANDA Index registration, full internet search or production use. Browser agents coordinate per request; durable independent workers and real mail consent are future scope. Fictional site data is not a claim of real hiring. Runtime is unchanged upstream; consent cards show short request previews, so instructions restrict requests to geographic/role categories; no personal data is accepted by the peer's bridge. The runtime's same-page prompts are not a hard guarantee against model prompt injection, so all operations are read-only public fixtures. The separate inbox fixture is a read-only independent tool, not a hosted background agent.
+No real job discovery, Gmail, background schedule, autonomous application or email, NANDA Index registration, full internet search or production use. Browser agents coordinate per request; durable independent workers and real mail consent are future scope. Fictional site data is not a claim of real hiring. Runtime is unchanged upstream; consent cards show short request previews, so instructions restrict requests to geographic/role categories; no personal data is accepted by the peer's bridge. The runtime's same-page prompts are not a hard guarantee against model prompt injection, so all operations affect only synthetic tab-local state; peer reads remain public and read-only. The separate inbox fixture is a read-only independent tool, not a hosted background agent.
 
 
 
@@ -53,3 +53,40 @@ An optional third command argument is the Chromium/Edge executable path (default
 - Official check_partner passed for Cedar from the career origin.
 - Positive consent browser test passed, including grounded fixture evidence and no key leak.
 - Real provider inference, public HTTPS hosting, live mail/jobs, and ongoing scheduler are not implemented/verified.
+## Shared human/agent workspace
+The human catalog buttons and agent tools import the same career/workspace.js module.
+save_demo_role and remove_demo_role update the visible shortlist and are reversible.
+record_demo_intent records a fictional availability and role only after a runtime
+confirmation card (manual form uses a browser confirmation). No real application,
+email or personal data is sent. The local state is reset with the tab; no database.
+The peer cannot access or modify the workspace; its bridge only shares public role data.
+CRUSE is available for a generated review/form, not a substitute for action confirmation.
+The tests verify shared state, validation, and scoped peer isolation.
+
+## Local Otari provider in WSL (zero hosted spend)
+The restored Ubuntu's existing Docker + Snap Ollama are reused. Ollama listens on
+WSL loopback 127.0.0.1:11434. The pinned image and configuration are in local-otari/.
+Otari uses host networking solely to reach that loopback endpoint and binds 127.0.0.1:8000;
+no published ports, only exact local CORS origins, model inference only, hosted providers
+and fallback are not configured. The browser can select the local model
+alibaba/qwen3-4b and local Provider URL http://127.0.0.1:8000/api/v1 in Advanced AI settings.
+Do not connect a hosted provider or enter personal data. Keep the existing private key
+outside source control; only the inference key may be used in the browser.
+
+In the restored Ubuntu shell, start/inspect:
+~~~bash
+cd /mnt/d/octCoding/grindresume-agentic-web/agentic-web/local-otari
+export OTARI_PRIVATE_ENV=/root/.local/share/grindresume-otari/local.env
+docker compose config --quiet
+docker compose up -d --pull never otari
+docker compose ps
+curl -fsS http://127.0.0.1:8000/api/v1/health
+/snap/bin/ollama list
+~~~
+The scoped key is CAREER_LOCAL_API_KEY in the root-only private environment file.
+Do not print that file, share the key, or paste it into chat. Do not use the master key
+in the browser. Run docker compose stop otari to stop only this gateway. WSL may
+shut itself down when idle; restart the scoped service when needed.
+The local gateway, Qwen3 and exact tool call were tested successfully, Windows health and
+CORS verified. Local model weights and Docker images are on the restored WSL disk,
+not part of Git. All original application source/main untouched.

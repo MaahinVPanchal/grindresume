@@ -1,0 +1,24 @@
+# Run inside the restored Ubuntu WSL2; do not use on a publicly reachable host.
+name: grindresume-local
+services:
+  otari:
+    image: mzdotai/otari@sha256:8c264fa9f8e6e35d50bfdb50979b71517feb2643d7d7bd219dd417d15cf6d230
+    container_name: grinderresume-otari
+    network_mode: host
+    environment:
+      OTARI_CONFIG_PATH: /app/local.yml
+      OTARI_HOST: "127.0.0.1"
+      OTARI_PORT: "8000"
+    env_file:
+      - ${OTARI_PRIVATE_ENV}
+    volumes:
+      - ./otari.local.yml:/app/local.yml:ro
+      - otari_data:/data
+    restart: "no"
+    cpus: 2.0
+    mem_limit: 1g
+    security_opt:
+      - no-new-privileges:true
+volumes:
+  otari_data:
+    name: grinderresume_otari_data
