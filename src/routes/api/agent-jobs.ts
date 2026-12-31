@@ -6,6 +6,7 @@ export const Route = createFileRoute("/api/agent-jobs")({
  server:{handlers:{POST:async({request})=>{
   // Public, bounded read: no authentication, private session, agent URL, or key
   // accepted; same-origin browser interaction only.
+  if(request.headers.has("Authorization"))return failure("Public search does not accept credentials.",400);
   if(request.headers.get("Origin")!==new URL(request.url).origin)return failure("Same-origin request required.",403);
   if(!request.headers.get("Content-Type")?.startsWith("application/json"))return failure("JSON required.",415);
   const reader=request.body?.getReader();if(!reader)return failure("Job keywords required.",400);

@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { GrindUpApplicationForm } from "@/components/GrindUpApplicationForm";
 import { grindupActions } from "@/lib/grindup-actions";
 import type { PublicRole } from "@/lib/grindup";
+import { publicJobAgentAction } from "@/lib/public-job-agent-action";
 import { LiveAgentJobs } from "@/components/LiveAgentJobs";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/Button";
@@ -102,6 +103,7 @@ function AgentWorkspacePage() {
         // FEATURED data. It has no access to Supabase, persisted saved roles,
         // resume state, app API keys, email or private session context.
         runtime.actions.register(publicCompanyDirectoryAction);
+        runtime.actions.register(publicJobAgentAction);
         for(const action of grindupActions(role=>{if(!cancelled){setApplicationRole(role);requestAnimationFrame(()=>document.querySelector("[data-grindup-private-form]")?.scrollIntoView({block:"center"}));}}))runtime.actions.register(action);
         // Official optional conformance marks identify the actual native controls,
         // avoiding other key/chat controls in the surrounding application Shell.
