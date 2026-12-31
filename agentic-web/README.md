@@ -228,3 +228,41 @@ Otari was healthy, and /snap/bin/ollama ps showed no loaded model. Do not reacti
 a test key or paid provider without renewed approval and a fresh explicit budget.
 The owner should rotate the Nebius credential that was mistakenly shared in chat.
 No key contents, private configuration file, or secret are included in Git.
+
+## Visitor-visible Agent Activity / BYOK status
+
+Open the assistant section at http://127.0.0.1:8080/#assistant. The new
+dashboard uses the upstream public TraceBus event subscription and wraps the
+existing consent UI callback; the upstream engine/runner is unchanged. A
+model configuration does not claim that inference succeeded: the card shows
+router origin, selected/returned model, last observed response duration and
+whether the provider actually replied. The button opens the existing secure
+AI model settings; the panel never reads or copies key contents into the DOM.
+
+The per-turn counters and timeline distinguish:
+- Model requests/responses versus actual local or external agent execution.
+- Real consent UI invoked, allowed or declined; peer manifest load and dispatch.
+- Returned peer output versus a successful grounded website tool receipt.
+- Failures, skips, and a peer that never actually dispatched.
+
+The panel only renders allowlisted metadata (agent/model/tool names, host,
+status and timing), never prompt/argument/response bodies, headers, credentials
+or full router URLs. The diagnostic runner explicitly marks test mode to avoid
+mislabeling scripted model replies as genuine inference. This is separate from
+the direct A2A protocol probes, not an A2A browser integration.
+
+[Actual visitor-visible UI evidence](docs/evidence/activity-panel-tnjobs-scripted.png)
+captured during an independently hosted TNJobs peer test using a **scripted**
+model router and fake local key. Observed: four scripted model replies, one
+consent approved, one external dispatch, one peer reply, one grounded
+website receipt, `pay.tnjobs.site/data/jobs` HTTP 200, three public job records
+reached the model, zero external key leakage. NO real inference occurred.
+The UI counts and consent/receipt statuses were also asserted in the test:
+
+~~~powershell
+node agentic-web/tools/check_tnjobs_external.mjs C:\path\to\agentic-web-reference
+node --test "agentic-web/tests/*.test.mjs"
+~~~
+
+The successful scripted bridge is independent evidence from the incomplete
+natural Nebius tests. The panel does not manufacture successes.

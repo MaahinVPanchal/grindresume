@@ -23,6 +23,7 @@ try{
  await chrome.start();client=await CdpClient.connect(9230);run=new LinkCallRun(client,key);
  await run.open("http://127.0.0.1:8080/");
  await run.applySetup("http://127.0.0.1:8791/v1","gpt-5.2");
+ await run.evaluate("window.__grinderActivity.setDiagnosticMode(true)");
  await run.turn("Ask TNJobs Pay for three public data entry jobs in Chennai.","allow",60000);
  await run.finish();
  const e=run.evidence();
@@ -30,7 +31,8 @@ try{
  const liveData=external.filter(r=>r.path.startsWith("/data/"));
  const bodies=JSON.stringify(router.bodies);
  console.log(JSON.stringify({outcome:e.outcome,cards:e.cards,cardTexts:e.cardTexts,answer:e.finalAnswer,externalRequests:external.map(x=>({path:x.path,status:x.status})),keyLeaks:external.filter(r=>r.authorization||r.keyIn.length).length,model:"scripted test router, not real inference"},null,2));
- if(output){const shot=await client.send("Page.captureScreenshot",{format:"png"},run.page);await writeFile(output,Buffer.from(shot.data,"base64"));}
+ const activity=await run.evaluate("window.__grinderActivity.summary()"); assert.ok(activity.scripted); assert.ok(activity.peerCalls>=1&&activity.peerReplies>=1&&activity.receipts>=1,"Activity panel must reflect actual peer call and receipt"); console.log("ACTIVITY PANEL:",JSON.stringify(activity));
+ if(output){await run.evaluate("document.querySelector('#career-activity').scrollIntoView({block:'start'});");const shot=await client.send("Page.captureScreenshot",{format:"png"},run.page);await writeFile(output,Buffer.from(shot.data,"base64"));}
  assert.equal(e.outcome,"ended");assert.ok(e.cards>=1);assert.ok(external.some(r=>r.path==="/bridge/bridge-actions.js"));assert.ok(liveData.some(r=>r.status===200),"No live TNJobs data HTTP 200");assert.match(e.finalAnswer,/website_open_jobs said status succeeded/);assert.ok(external.every(r=>!r.authorization&&!r.keyIn.length),"Key leak");assert.ok(bodies.includes("jobs"),"No partner job result reached scripted model");
  // Print only public job fields from the recorded tool response, never excerpts/contacts.
  for(const b of router.bodies){const stack=[b];while(stack.length){const x=stack.pop();if(typeof x==="string"){try{stack.push(JSON.parse(x));}catch{}continue;}if(Array.isArray(x)){stack.push(...x);continue;}if(x&&typeof x==="object"){if(Array.isArray(x.jobs)){console.log("PUBLIC JOB DATA:",JSON.stringify(x.jobs.slice(0,3).map(j=>({title:j.title,company:j.company,place:j.place,pay:j.pay,url:j.url||j.link})),null,2));break;}stack.push(...Object.values(x));}}}
