@@ -104,3 +104,37 @@ then timeout before peer consent. Actual direct Otari-to-Ollama function calling
 scripted browser cross-site allowance/denial, and Stage 1 scripted shared-state
 confirmation all passed separately. Live multi-hop browser reasoning remains unverified.
 No public deployment or paid provider calls performed.
+## Public website network and A2A interoperability
+Two distinct protocols are tested here:
+- Agentic-web linked network: TNJobs Pay is now a vetted external read-only peer,
+  in the manifest's exact allowed origins and network tool URL. Explicit visitor
+  consent is required before contact. The partner's open_jobs and salary_for_work
+  share public facts only. No profile/resume, credentials or application is sent.
+- A2A JSONRPC v1.0: the PowerShell diagnostic check_public_a2a.ps1 validates
+  public discovery cards and sends fixed structured requests to the registry
+  and Farro Jobs. This is independent from the browser linked-network runtime;
+  it is not an automatic full A2A browser adapter or general agent directory crawl.
+
+~~~powershell
+# From isolated worktree:
+pwsh -NoProfile -File agentic-web/tools/check_public_a2a.ps1
+node agentic-web/tools/check_tnjobs_external.mjs C:\path\to\agentic-web-reference
+~~~
+
+Observed 31 Dec 2026: registry endpoint POST https://a2acards.com/a2a/v1 HTTP 200,
+55 jobs-related JSONRPC v1-valid reachable-at-last-crawl cards returned.
+Independent Farro endpoint POST https://api.farro.im/a2a HTTP 200, search_jobs
+research intern, limit 3, returned Samsung Research America internship records incl.
+Agentic Browser Research Engineer (Greenhouse 8994178002). These are agent-reported
+results, not employer-verified current openings or eligibility. No credentials sent.
+Actual scripted-model browser TNJobs read PASS: one consent card accepted,
+public HTTPS manifest/network/bridge fetched; data/jobs HTTP 200 through remote
+website_open_jobs for data_entry/Chennai/limit 3. Actual data returned:
+Ultimate Construction Solutions Typist, K.K. Biotec Lab Service Llp Typist,
+Sri Vyshnavi Enterprises Computer Operator. No key reached external origin.
+Official check_partner also passed Deadline Desk discovery; not linked because it
+advertises additional own-origin MCP calls. The test uses a local fake model and
+fake key; external bridge and public data are genuine. Local real BYOK browser
+model remains unverified end-to-end: WSL failed to restart with E_ACCESSDENIED
+on old disk after idle. Do not unregister, format, or change ownership without
+explicit permission. No external paid inference, real application, or public deploy.

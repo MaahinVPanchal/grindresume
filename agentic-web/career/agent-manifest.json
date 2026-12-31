@@ -16,7 +16,8 @@
         "Ask the Cedar Employer Board for its Boston roles.",
         "Can you send my real resume to employers?",
         "Shortlist GR-101, then show my fictional workspace.",
-        "Record a fictional intent for my shortlisted role with February 2027 availability; ask me to confirm."
+        "Record a fictional intent for my shortlisted role with February 2027 availability; ask me to confirm.",
+        "Ask TNJobs Pay for three public data-entry jobs in Chennai."
       ]
     }
   ],
@@ -26,12 +27,13 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "http://localhost:8081"
+    "http://localhost:8081",
+    "https://pay.tnjobs.site"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Explicit vetted origins only; read-only fixture data."
+    "note": "Vetted origins; Cedar fixture and public TNJobs read-only capabilities. Consent required before partner contact."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
