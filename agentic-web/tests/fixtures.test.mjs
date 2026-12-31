@@ -37,3 +37,9 @@ test("review version prevents stale or duplicate intent receipts; human and agen
  assert.equal(readWorkspace().intent.receiptId,saved.intent.receiptId);
  removeDemoRole("GR-101");removeDemoRole("GR-102");
 });
+test("integrated app state excludes the localhost laboratory peer, portable lab keeps it",()=>{
+ const app=[],portable=[];registerActions({register:a=>app.push(a)},{includeLaboratoryPeer:false});registerActions({register:a=>portable.push(a)});
+ const peers=app.find(a=>a.name==="get_career_state").execute().peers;
+ assert.deepEqual(peers.map(p=>p.url),["https://pay.tnjobs.site/tnjobs_pay"]);
+ assert.ok(portable.find(a=>a.name==="get_career_state").execute().peers.some(p=>p.url.startsWith("http://localhost:")));
+});

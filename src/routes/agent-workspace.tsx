@@ -1,0 +1,203 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Building2, Network, Search, ShieldCheck, BookmarkPlus, Trash2 } from "lucide-react";
+import { Shell } from "@/components/Shell";
+import { Button } from "@/components/Button";
+import { companyLink } from "@/lib/company-slug";
+import { pageHead } from "@/lib/seo";
+import { publicCompanyDirectoryAction, publicCompanyDirectorySize, searchPublicCompanyDirectory } from "@/lib/agent-workspace-directory";
+
+const runtimeBase = "/agent-workspace";
+export const Route = createFileRoute("/agent-workspace")({
+  head: () => {
+    const head = pageHead({
+      title: "Agent Workspace - GrinderResume",
+      description: "Explore the public company directory, consented agent collaboration and an isolated fictional application review.",
+      path: "/agent-workspace",
+      noindex: true,
+    });
+    return { ...head, links: [...head.links, { rel: "stylesheet", href: runtimeBase + "/activity.css" }] };
+  },
+  component: AgentWorkspacePage,
+});
+
+type FixtureRole = { id: string; company: string; title: string; region: string };
+type DemoIntent = { receiptId: string; id: string; roleTitle: string; availability: string; source: string; reviewedWorkspaceVersion: number; committedWorkspaceVersion: number; status: string };
+type DemoWorkspace = { fictional: true; workspaceVersion: number; savedRoles: FixtureRole[]; intent: DemoIntent | null };
+type DemoModule = {
+  readWorkspace: () => DemoWorkspace;
+  subscribeWorkspace: (callback: () => void) => () => void;
+  saveDemoRole: (id: string) => unknown;
+  removeDemoRole: (id: string) => unknown;
+};
+type RuntimeHandle = {
+  engine: { resetHistory: () => void; sandbox?: { dispose: () => void }; onConsent?: (...args: unknown[]) => unknown; onActionConfirm?: (...args: unknown[]) => unknown };
+  trace: unknown;
+  actions: { register: (definition: typeof publicCompanyDirectoryAction) => unknown };
+};
+type ActivityHandle = { dispose: () => void; setDiagnosticMode: (value?: boolean) => void };
+type RuntimeWindow = Window & { __nsweb?: { engine: RuntimeHandle["engine"] }; __grinderActivity?: ActivityHandle };
+
+function AgentWorkspacePage() {
+  const [query, setQuery] = useState("");
+  const companies = searchPublicCompanyDirectory(query, 6);
+  const [demo, setDemo] = useState<DemoWorkspace | null>(null);
+  const [fixtures, setFixtures] = useState<FixtureRole[]>([]);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const demoApi = useRef<DemoModule | null>(null);
+  const appRoot = useRef<HTMLDivElement>(null);
+  const activityRoot = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const mount = appRoot.current, activity = activityRoot.current;
+    if (!mount || !activity) return;
+    let cancelled = false;
+    let unsubscribe: (() => void) | undefined;
+    let runtime: RuntimeHandle | undefined;
+    let panel: ActivityHandle | undefined;
+    const global = window as RuntimeWindow;
+    const base = new URL(runtimeBase + "/", location.origin).href;
+    // These public modules are generated from the one canonical portable runtime
+    // by vite.config.ts. Do not bundle a second copy, iframe, account or resume.
+    const load = (file: string) => import(/* @vite-ignore */ new URL(file, base).href);
+    const clearRuntime = () => {
+      panel?.dispose();
+      if (runtime) {
+        runtime.engine.onConsent = async () => "decline";
+        runtime.engine.onActionConfirm = async () => false;
+        runtime.engine.resetHistory();
+        runtime.engine.sandbox?.dispose();
+      }
+      if (global.__nsweb?.engine === runtime?.engine) delete global.__nsweb;
+      if (global.__grinderActivity === panel) delete global.__grinderActivity;
+    };
+    void (async () => {
+      try {
+        const [workspace, data, native, activityModule] = await Promise.all([
+          load("workspace.js"), load("data.js"), load("runtime/index.js"), load("activity-panel.js"),
+        ]);
+        if (cancelled) return;
+        const adapter = workspace as DemoModule;
+        demoApi.current = adapter;
+        setFixtures(data.jobs as FixtureRole[]);
+        setDemo(adapter.readWorkspace());
+        unsubscribe = adapter.subscribeWorkspace(() => {
+          if (!cancelled) setDemo(adapter.readWorkspace());
+        });
+        // The runtime imports the very same workspace module via this URL.
+        runtime = await native.boot(mount, {
+          originUrl: base,
+          sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", base).href,
+        }) as RuntimeHandle;
+        if (cancelled) { clearRuntime(); return; }
+        // Register a live site-owned read capability over the real app's public
+        // FEATURED data. It has no access to Supabase, persisted saved roles,
+        // resume state, app API keys, email or private session context.
+        runtime.actions.register(publicCompanyDirectoryAction);
+        // Official optional conformance marks identify the actual native controls,
+        // avoiding other key/chat controls in the surrounding application Shell.
+        for (const [selector, role] of [["#ns-key", "key"], ["#ns-apply", "key-save"], ["#ns-input", "input"], ["#ns-send", "send"]] as const) {
+          mount.querySelector(selector)?.setAttribute("data-agent-check", role);
+        }
+        panel = activityModule.mountActivityPanel({ engine: runtime.engine, trace: runtime.trace, root: activity }) as ActivityHandle;
+        global.__grinderActivity = panel;
+        setStatus("ready");
+      } catch {
+        if (!cancelled) setStatus("error");
+      }
+    })();
+    return () => {
+      cancelled = true;
+      unsubscribe?.();
+      demoApi.current = null;
+      // Fail closed for future consent/review on a detached route. If an actual
+      // modal is open, allow the existing native cancel control to resolve it.
+      const dialog = document.querySelector("dialog[open]");
+      if (dialog?.textContent?.includes("record_demo_intent")) {
+        [...dialog.querySelectorAll("button")].find((button) => button.textContent === "Cancel")?.click();
+      }
+      for (const button of mount.querySelectorAll(".ns-consent-actions button")) {
+        if (button.textContent === "Decline" && button instanceof HTMLButtonElement) button.click();
+      }
+      clearRuntime();
+    };
+  }, []);
+
+  return <Shell>
+    <div className="agent-workspace-route space-y-7 py-8 sm:py-10">
+      <section className="max-w-4xl">
+        <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"><Network className="size-4" /> Open Agentic Web · Research preview</p>
+        <h1 className="mt-3 font-display text-5xl leading-tight sm:text-6xl">Agent Workspace</h1>
+        <p className="mt-4 max-w-3xl text-lg text-muted-foreground">Research companies, inspect actual agent activity and try a consent-based workflow inside GrinderResume.</p>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <a href="#agent-app" className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground">Open agent assistant</a>
+          <Link to="/saved" className="rounded-full glass px-4 py-2.5 text-sm font-medium">Your private Saved roles <ArrowUpRight className="inline size-3" /></Link>
+          <Link to="/resume" className="rounded-full glass px-4 py-2.5 text-sm font-medium">Your private Resume <ArrowUpRight className="inline size-3" /></Link>
+        </div>
+      </section>
+
+      <section className="rounded-2xl glass p-5 sm:p-6" aria-label="Privacy boundary">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className="mt-1 size-6 shrink-0 text-foreground" />
+          <div>
+            <h2 className="font-semibold">Your account data stays separate</h2>
+            <p className="mt-1 text-sm text-muted-foreground">The assistant can read the public company directory below, use explicitly approved public peer lookups, and change only the fictional demo workspace. It never reads your signed-in saved roles, résumé, account details or the app’s API keys. This preview requires its own visitor model configuration. Do not paste personal information into the chat.</p>
+            <p className="mt-2 text-sm font-medium">No real applications, no automatic paid job searches, and no hidden account access.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="rounded-2xl glass p-5 sm:p-6" aria-labelledby="public-directory-title">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">First-party public data · actual app</p>
+          <h2 id="public-directory-title" className="mt-2 font-display text-3xl">Company directory</h2>
+          <p className="mt-1 text-sm text-muted-foreground">The same {publicCompanyDirectorySize} featured companies used by Discover. The agent and this directory call the same local search.</p></div>
+          <label className="flex items-center gap-2 rounded-lg border border-border/60 bg-glass-strong px-3 py-2"><Search className="size-4 text-muted-foreground" /><input aria-label="Search public company directory" className="min-w-0 bg-transparent text-sm outline-none" value={query} maxLength={80} placeholder="Company name or domain" onChange={(event) => setQuery(event.target.value)} /></label>
+        </div>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-public-directory>
+          {companies.companies.map((company) => <Link key={company.path} {...companyLink(company.name, company.domain)} className="group flex items-center gap-3 rounded-lg glass-strong p-3 transition hover:-translate-y-0.5 hover:bg-background">
+            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-muted"><Building2 className="size-5" /></span>
+            <span className="min-w-0 flex-1"><span className="block truncate font-medium">{company.name}</span><span className="block truncate text-xs text-muted-foreground">{company.domain}</span></span>
+            <ArrowUpRight className="size-4 text-muted-foreground" />
+          </Link>)}
+        </div>
+        {!companies.companies.length && <p className="mt-4 text-sm text-muted-foreground">No catalog matches. Try another company name.</p>}
+        <p className="mt-3 text-xs text-muted-foreground">These are real company directory entries, not verified open jobs. Visit a company to research its roles separately, then use the existing Save role control if you choose.</p>
+      </section>
+
+      <section className="rounded-2xl border border-dashed border-border bg-background/70 p-5 sm:p-6" id="fictional-workspace" aria-labelledby="demo-title">
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Fictional demo · this tab only</p>
+        <h2 id="demo-title" className="mt-2 font-display text-3xl">Practice application review</h2>
+        <p className="mt-1 text-sm text-muted-foreground">This is not your private Saved roles. The agent and the buttons use exactly the same demo shortlist and versioned receipt state.</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {fixtures.map((role) => <div key={role.id} className="rounded-lg glass p-3">
+            <p className="text-xs text-muted-foreground">{role.id} · Fictional · {role.region}</p>
+            <h3 className="my-1 text-sm font-semibold">{role.title}</h3><p className="text-xs text-muted-foreground">{role.company}</p>
+            <Button className="mt-3 flex items-center gap-2 rounded-md bg-muted px-3 py-1.5 text-xs font-medium disabled:opacity-50" disabled={!demo || demo.savedRoles.some((saved) => saved.id === role.id)} onClick={() => demoApi.current?.saveDemoRole(role.id)}><BookmarkPlus className="size-3" /> {demo?.savedRoles.some((saved) => saved.id === role.id) ? "Shortlisted (demo)" : "Shortlist demo"}</Button>
+          </div>)}
+        </div>
+        <div className="mt-4 rounded-lg border border-border/60 bg-glass-strong p-4" data-demo-workspace>
+          <h3 className="font-semibold">Demo shortlist {demo ? `· v${demo.workspaceVersion}` : ""}</h3>
+          {!demo?.savedRoles.length ? <p className="mt-1 text-sm text-muted-foreground">No fictional roles saved in this tab.</p> :
+            <div className="mt-2 space-y-2">{demo.savedRoles.map((role) => <div key={role.id} className="flex items-center justify-between gap-2 text-sm"><span>{role.id} | {role.title}</span><Button aria-label={`Remove fictional ${role.id}`} onClick={() => demoApi.current?.removeDemoRole(role.id)}><Trash2 className="size-4" /></Button></div>)}</div>}
+          <div data-demo-receipt aria-live="polite" className="mt-3 border-t border-border/60 pt-3 text-xs text-muted-foreground">
+            {demo?.intent ? <><p className="font-semibold text-foreground">Fictional intent saved locally: {demo.intent.id} · {demo.intent.availability}</p><p className="mt-1 break-all font-mono">Local demo receipt: {demo.intent.receiptId}</p><p>Source: {demo.intent.source} · reviewed v{demo.intent.reviewedWorkspaceVersion} → saved v{demo.intent.committedWorkspaceVersion}</p></> : "No fictional intent recorded. Ask the agent to review one of your shortlisted demo roles."}
+          </div>
+        </div>
+      </section>
+
+      <section id="assistant" className="assistant scroll-mt-24 rounded-2xl glass p-4 sm:p-6" aria-labelledby="assistant-title">
+        <h2 id="assistant-title" className="font-display text-3xl">Talk to the agent network</h2>
+        <p className="mt-2 text-sm text-muted-foreground">Ask to find a company from the public directory or shortlist a fictional role. An external TNJobs search requires consent; it is read-only. Neither the assistant nor this demo can submit a real application.</p>
+        <p id="assistant-status" role="status" className="mt-2 text-xs font-medium text-muted-foreground">{status === "ready" ? "Agent runtime ready. Model configuration and actual replies appear below." : status === "error" ? "Assistant could not start. The public directory still works; refresh to retry." : "Loading the browser runtime..."}</p>
+        <div id="career-activity" ref={activityRoot} className="activity-shell">
+          <div className="activity-heading"><div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Evidence, not inference</p><h3>Agent activity</h3><p>See the actual provider response, consent, peer dispatch and grounded receipt.</p></div><Button data-activity-settings className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">AI model settings</Button></div>
+          <div className="activity-grid"><article className="activity-card" data-activity-byok aria-label="BYOK connection status" /><article className="activity-card"><span className="activity-kicker">This turn · observed events</span><div className="activity-counters" data-activity-totals /><div className="activity-peers" data-activity-peer aria-live="polite"><small>No external peer dispatched yet.</small></div><small>Peer code executes in the browser after consent. A reply alone is not a grounded website receipt.</small></article></div>
+          <details className="activity-timeline" open><summary>Execution timeline <span>Actual events only · newest first</span></summary><ol data-activity-log aria-label="Agent execution timeline" aria-live="polite" /></details>
+          <p className="activity-footnote">Cognizant nsDeploy runtime. Direct A2A probes are separate, not integrated here.</p>
+        </div>
+        <div id="agent-app" ref={appRoot}><div data-ns-slot="header" /><div className="assistant-panels"><div data-ns-slot="chat" /><div data-ns-slot="agents" /></div><div data-ns-slot="settings" /></div>
+      </section>
+    </div>
+  </Shell>;
+}

@@ -37,3 +37,6 @@ dist-ssr
 !.env
 !.env.example
 
+# Generated canonical agent runtime assets; build copies them into public/.
+/public/agent-workspace/
+/.vite-agent-workspace/

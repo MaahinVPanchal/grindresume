@@ -69,6 +69,7 @@ export function Shell({ children }: { children: ReactNode }) {
               ["/yc", "YC Explorer"],
               ["/quiz", "Fit Quiz"],
               ["/saved", "Saved"],
+              ["/agent-workspace", "Agent Workspace"],
               ["/focus", "Our Focus"],
             ] as const).map(([to, l]) => (
               <Link

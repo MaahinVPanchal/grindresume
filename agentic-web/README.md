@@ -362,3 +362,85 @@ verified local CRUSE demo illustrates only the interaction and confirmation
 contract; genuine autonomous external BYOK read remains unverified as recorded
 above. Existing direct A2A probes and live scripted TNJobs public read are
 separate capabilities. This is not production recruiting or resume submission.
+
+## GrinderResume application integration (Agent Workspace route)
+
+This is a **real TanStack Start / React route**, not a second static app or
+iframe: [Agent Workspace](http://127.0.0.1:8082/agent-workspace) is linked from
+the existing GrinderResume Shell, reuses its navigation, background, typography,
+glass components, buttons and real company routing. The ordinary app remains
+the source of truth. The separate portable two-site lab in this folder remains
+available for reproducing previous evidence.
+
+Start from the application worktree root with installed dependencies:
+
+~~~powershell
+npm run dev -- --host 127.0.0.1 --port 8082
+~~~
+
+Vite startup runs `scripts/sync-agentic-runtime.mjs`, copying only the canonical
+runtime/network assets into ignored `public/agent-workspace/` for the actual
+React route to mount. No static duplicate `index.html`, no private app data, no
+.env files, credentials or résumé storage copied. The integrated generated
+manifest has eight local website capabilities and one consented vetted public
+peer (TNJobs). The portable localhost Cedar lab is explicitly excluded from
+this integrated manifest and fixture-state read. Scoped CORS serves only the
+public discovery JSON; the private application route and services do not receive
+wildcard headers. The exact public hosting rules are in public/_headers; verify
+the actual deployed origin's response headers before submission.
+
+The **real first-party capability** `website_search_company_directory` is a
+bounded read-only adapter over the existing FEATURED catalog, the exact same
+120 companies rendered on Discover. The actual app search UI calls the same
+function. Returns exact public company name, domain and canonical company
+route, not unverifiable live role counts or current job listings. The normal
+company route is the appropriate next step; a visitor can choose an actual
+job there and use the existing explicit Save role button. That owner-scoped
+Saved UI and résumé workspace are available from normal navigation but are
+not read, mutated or passed to this agent. No authenticated session or app
+API key is supplied to the runtime by this integration; the visitor configures
+the agent model separately through its native BYOK UI.
+
+The **fictional** React demo panel uses the same canonical tab-only workspace
+module as the native browser agent. Its normal human shortlist buttons and
+generated CRUSE intake/review action update that state; receipt is visible on
+the React route. It is not an authenticated Saved role and never submits a real
+application. User must not give résumé/email or personal data to the agent.
+TNJobs remains a publicly readable, consent-required, read-only peer. Its actual
+bridge test is documented separately; no new paid or external call was needed
+to prove this first-party app integration.
+
+### Actual integrated browser evidence
+
+The isolated browser diagnostic opened the actual app, found the new normal
+navigation link and privacy boundary, searched the human directory for OpenAI
+and verified the normal link `/company/openai`. Then the real site-owned
+directory tool returned OpenAI and the same exact link; the activity timeline
+showed a successful website receipt. Natural local demo request produced a
+native generated form, confirmed the exact immutable v1 payload, and displayed
+the unique fictional receipt in the real React demo panel at v2.
+9 scripted model requests, 6 actual site tool calls, no external API-key leak,
+no authenticated saved-role read, no paid search or real model inference.
+
+- [Actual GrinderResume app route and directory](docs/evidence/integrated-agent-workspace.png)
+- [Agent returns the actual app's public company link](docs/evidence/integrated-directory-agent.png)
+- [BYOK/activity panel with real first-party website receipt](docs/evidence/integrated-activity-panel.png)
+- [Native CRUSE form inside the actual app](docs/evidence/integrated-cruse-form.png)
+- [Native immutable review in actual app](docs/evidence/integrated-cruse-review.png)
+- [Real React demo panel shows the same unique local receipt](docs/evidence/integrated-shared-receipt.png)
+
+The screenshots are actual captures from the real integrated route, not static
+mockups. The model replies were scripted and are marked accordingly. Replay:
+
+~~~powershell
+node agentic-web/tools/check_integrated_workspace_browser.mjs C:\path\to\agentic-web-reference
+npm test -- --run src/lib/agent-workspace-directory.test.ts
+node --test "agentic-web/tests/*.test.mjs"
+~~~
+
+Official Cognizant Stage 1 scripted-only conformance also passed on the integrated route at http://127.0.0.1:8082/agent-workspace/. It observed 10 scripted model requests, the public company tool, declined native versioned review and declined TNJobs consent, and no key leakage. Public manifest/network/links send wildcard CORS while the app route itself does not. Native controls carry the optional official data-agent-check marks to distinguish them from the Shell's own settings.
+
+TypeScript no-emit validation passed for the full actual app. Focused public
+directory unit tests passed. No production deployment/build claim, no actual
+private saved-role integration, no verified real-model external cross-site
+turn, and no real employer submit action yet.

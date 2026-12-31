@@ -1,15 +1,39 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - TanStack devtools (dev-only, first), tanstackStart, viteReact, tailwindcss, tsConfigPaths,
-//     nitro (build-only using cloudflare as a default target), VITE_* env injection, @ path alias,
-//     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
+// @lovable.dev/vite-tanstack-config already includes the standard TanStack,
+// React, Tailwind, Vite and Nitro plugins. Keep those single-sourced.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { execFileSync } from "node:child_process";
+import { resolve } from "node:path";
+import type { Plugin } from "vite";
+
+execFileSync(process.execPath, [resolve("scripts/sync-agentic-runtime.mjs")], { stdio: "inherit" });
+
+// CORS is required for the published public discovery files only. Do not
+// change CORS for the app route, its APIs, authentication or private data.
+const publicAgentFile = /^\/agent-workspace\/(?:agent-manifest\.json|career_network\.network\.json|links\.json|agent-mcp\.json|\.well-known\/nsdeploy(?:-agent)?\.json|bridge\/agent-manifest\.json)$/;
+function agentDiscoveryCors(): Plugin {
+  return {
+    name: "agent-discovery-public-cors",
+    configureServer(server) {
+      server.middlewares.use((req,res,next) => {
+        const pathname=(req.url||"").split("?")[0]||"";
+        if (publicAgentFile.test(pathname) && ["GET","HEAD","OPTIONS"].includes(req.method||"")) {
+          res.setHeader("Access-Control-Allow-Origin","*");
+          if(req.method==="OPTIONS"){
+            res.setHeader("Access-Control-Allow-Methods","GET, HEAD, OPTIONS");
+            res.statusCode=204;res.end();return;
+          }
+        }
+        next();
+      });
+    },
+  };
+}
 
 export default defineConfig({
+  vite: { cacheDir: ".vite-agent-workspace" },
+  plugins: [agentDiscoveryCors()],
   tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
+    // Redirect the bundled server entry to the existing SSR error wrapper.
     server: { entry: "server" },
   },
 });

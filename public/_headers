@@ -1,0 +1,15 @@
+# Public agent discovery metadata only, not the authenticated application.
+/agent-workspace/agent-manifest.json
+  Access-Control-Allow-Origin: *
+/agent-workspace/career_network.network.json
+  Access-Control-Allow-Origin: *
+/agent-workspace/links.json
+  Access-Control-Allow-Origin: *
+/agent-workspace/agent-mcp.json
+  Access-Control-Allow-Origin: *
+/agent-workspace/.well-known/nsdeploy.json
+  Access-Control-Allow-Origin: *
+/agent-workspace/.well-known/nsdeploy-agent.json
+  Access-Control-Allow-Origin: *
+/agent-workspace/bridge/agent-manifest.json
+  Access-Control-Allow-Origin: *

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AgentWorkspaceRouteImport } from './routes/agent-workspace'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as FocusRouteImport } from './routes/focus'
 import { Route as QuizRouteImport } from './routes/quiz'
@@ -29,6 +30,11 @@ const IndexRoute = IndexRouteImport.update({
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AgentWorkspaceRoute = AgentWorkspaceRouteImport.update({
+  id: '/agent-workspace',
+  path: '/agent-workspace',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ChatRoute = ChatRouteImport.update({
@@ -80,6 +86,7 @@ const CompanyNameRoute = CompanyNameRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/agent-workspace': typeof AgentWorkspaceRoute
   '/chat': typeof ChatRoute
   '/focus': typeof FocusRoute
   '/quiz': typeof QuizRoute
@@ -93,6 +100,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/agent-workspace': typeof AgentWorkspaceRoute
   '/chat': typeof ChatRoute
   '/focus': typeof FocusRoute
   '/quiz': typeof QuizRoute
@@ -107,6 +115,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/agent-workspace': typeof AgentWorkspaceRoute
   '/chat': typeof ChatRoute
   '/focus': typeof FocusRoute
   '/quiz': typeof QuizRoute
@@ -122,6 +131,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/agent-workspace'
     | '/chat'
     | '/focus'
     | '/quiz'
@@ -135,6 +145,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/agent-workspace'
     | '/chat'
     | '/focus'
     | '/quiz'
@@ -148,6 +159,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/agent-workspace'
     | '/chat'
     | '/focus'
     | '/quiz'
@@ -162,6 +174,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  AgentWorkspaceRoute: typeof AgentWorkspaceRoute
   ChatRoute: typeof ChatRoute
   FocusRoute: typeof FocusRoute
   QuizRoute: typeof QuizRoute
@@ -187,6 +200,13 @@ declare module '@tanstack/react-router' {
       path: '/admin'
       fullPath: '/admin'
       preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/agent-workspace': {
+      id: '/agent-workspace'
+      path: '/agent-workspace'
+      fullPath: '/agent-workspace'
+      preLoaderRoute: typeof AgentWorkspaceRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/chat': {
@@ -258,6 +278,7 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  AgentWorkspaceRoute: AgentWorkspaceRoute,
   ChatRoute: ChatRoute,
   FocusRoute: FocusRoute,
   QuizRoute: QuizRoute,
