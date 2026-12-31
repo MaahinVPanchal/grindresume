@@ -1,0 +1,82 @@
+{
+  "brand": "GrinderResume Agent Network",
+  "networks": [
+    {
+      "name": "career_network",
+      "front_man": "career_advisor",
+      "hocon": "./career_network.network.json",
+      "description": "Research prototype for career opportunities, evidence-based fit and independent inbox read.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Which fictional Boston roles match the sample candidate?",
+        "What gaps does the sample candidate have for GR-101?",
+        "What recruiter update appears in the sample inbox?",
+        "Ask the Cedar Employer Board for its Boston roles.",
+        "Can you send my real resume to employers?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8081"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Explicit vetted origins only; read-only fixture data."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "career_network",
+    "front_man": "career_advisor",
+    "available": false,
+    "reason": "Static bundle; no public MCP facade."
+  },
+  "theme": {
+    "primary": "#4a4138"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "career_network",
+        "front_man": "career_advisor",
+        "aliases": [
+          "career_network",
+          "career_advisor"
+        ],
+        "url": "career_network"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_career_state",
+      "search_roles",
+      "assess_fit",
+      "read_inbox_fixture"
+    ]
+  }
+}
+

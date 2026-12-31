@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "career_network",
+      "front_man": "career_advisor",
+      "aliases": [
+        "career_network",
+        "career_advisor"
+      ],
+      "url": "career_network"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

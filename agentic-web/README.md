@@ -1,0 +1,38 @@
+# GrinderResume – Open Agentic Web prototype
+
+This standalone, read-only browser research prototype is intentionally isolated from the real TanStack/Supabase application. It uses public synthetic records, the existing cream/peach/sage theme, and the upstream patched nsdeploy runtime from Cognizant agentic-web commit 9211d76cf2d532b027127bc1aca3ef78b112964b (Apache 2.0, runtime license included). No private applicant files, environment secrets or real Gmail access are used.
+
+## Run locally (Node 22+)
+Launch the vendored, unchanged upstream local server from this worktree (two terminals):
+~~~powershell
+node agentic-web/tools/serve_site.mjs agentic-web/career --port 8080 --open-as 127.0.0.1
+# Second terminal:
+node agentic-web/tools/serve_site.mjs agentic-web/cedar --port 8081 --open-as localhost
+~~~
+For rebuilding and official checks, obtain the upstream reference at the pinned commit:
+```powershell
+git clone https://github.com/cognizant-ai-labs/agentic-web.git agentic-web-reference
+git -C agentic-web-reference checkout 9211d76cf2d532b027127bc1aca3ef78b112964b
+node agentic-web-reference/skills/agentify-website/scripts/serve_site.mjs agentic-web/career --port 8080 --open-as 127.0.0.1
+# Second terminal:
+node agentic-web-reference/skills/agentify-website/scripts/serve_site.mjs agentic-web/cedar --port 8081 --open-as localhost
+```
+Open http://127.0.0.1:8080 and http://localhost:8081. Use AI model settings (BYOK) to connect a CORS-compatible model provider; no model calls are made without configuration. Never enter private data in the chat. Loopback runtime configurations may persist keys in a local cookie. Do not share keys with the developer or use broad/unlimited keys; clear the setup and close the tab after testing.
+
+Sample: "Which fictional Boston roles match the sample candidate?" Then "Ask Cedar Employer Board for Boston roles, and check the sample inbox." Only the latter tool can contact the partner, after the runtime's consent dialog. The peer runs its own network in the caller's browser and uses a public read bridge on its own origin. Only allow listed origins. Denial or outage should be reported as incomplete, never fabricate results. This is bounded, vetted peer selection, not a general NANDA Index discovery integration.
+
+## Tests
+```powershell
+node --test "agentic-web/tests/*.test.mjs"
+node agentic-web-reference/skills/agentify-website/scripts/build_network.mjs agentic-web/career/career_network.hocon --manifest agentic-web/career/agent-manifest.json --check
+node agentic-web-reference/skills/agentify-website/scripts/build_network.mjs agentic-web/cedar/cedar_board.hocon --manifest agentic-web/cedar/agent-manifest.json --check
+node agentic-web-reference/conformance/check_site.mjs http://127.0.0.1:8080/ --local-site --scripted-only
+```
+
+## Hosting readiness (not deployed)
+Publish career and cedar directories independently on HTTPS with CORS for public manifest, resolved JSON, discovery, runtime and bridge resources (serve dotfiles). Do not host private assets; all files here are public synthetic data. Replace local partner URL in career HOCON tool, link_labels and instructions, data.js peer and index link; replace allowed_peers origin in career manifest, and callerOrigins in cedar bridge. Rebuild with upstream build_network.mjs (omit --check to regenerate) and rerun conformance at deployed URLs. The runtime's browser model exchange needs a compatible CORS-enabled provider; provision a capped mechanism for judges before public submission. No paid keys are supplied.
+
+## Limits
+No real job discovery, Gmail, background schedule, autonomous application or email, NANDA Index registration, full internet search or production use. Browser agents coordinate per request; durable independent workers and real mail consent are future scope. Fictional site data is not a claim of real hiring. Runtime is unchanged upstream; consent cards show short request previews, so instructions restrict requests to geographic/role categories; no personal data is accepted by the peer's bridge. The runtime's same-page prompts are not a hard guarantee against model prompt injection, so all operations are read-only public fixtures. The separate inbox fixture is a read-only independent tool, not a hosted background agent.
+
+

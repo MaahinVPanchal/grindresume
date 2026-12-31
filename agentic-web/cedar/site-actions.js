@@ -1,0 +1,2 @@
+import {search} from "./data.js";
+export function registerActions(actions){actions.register({name:"search_public_roles",description:"Read this fictional employer board's public roles using region. Returns observed date, source IDs, requirements and explicit unknowns.",effect:"read",inputSchema:{type:"object",properties:{region:{type:"string",enum:["All","Boston","Bay Area"]}},required:["region"],additionalProperties:false},execute:({region})=>search(region)});}

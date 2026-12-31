@@ -1,0 +1,75 @@
+{
+  "brand": "Cedar Employer Board",
+  "networks": [
+    {
+      "name": "cedar_board",
+      "front_man": "cedar_advisor",
+      "hocon": "./cedar_board.network.json",
+      "description": "Public Cedar synthetic employer role catalog.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Which fictional roles are listed in Boston?",
+        "What requirements and sponsorship status are shown?",
+        "Can you submit an application?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Explicit vetted origins only; read-only fixture data."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "cedar_board",
+    "front_man": "cedar_advisor",
+    "available": false,
+    "reason": "Static bundle; no public MCP facade."
+  },
+  "theme": {
+    "primary": "#4a4138"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "cedar_board",
+        "front_man": "cedar_advisor",
+        "aliases": [
+          "cedar_board",
+          "cedar_advisor"
+        ],
+        "url": "cedar_board"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "search_public_roles"
+    ]
+  }
+}
+

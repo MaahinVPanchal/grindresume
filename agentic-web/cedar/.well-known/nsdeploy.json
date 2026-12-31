@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "cedar_board",
+      "front_man": "cedar_advisor",
+      "aliases": [
+        "cedar_board",
+        "cedar_advisor"
+      ],
+      "url": "cedar_board"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

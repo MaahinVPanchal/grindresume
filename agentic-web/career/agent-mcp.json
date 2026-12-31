@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "career_network",
+  "front_man": "career_advisor",
+  "available": false,
+  "reason": "Static bundle; no public MCP facade."
+}

@@ -1,0 +1,2 @@
+import {search} from "../data.js";
+export function registerActions(actions){actions.register({name:"search_public_roles",description:"Read only public fictional employer board roles and explicit unknowns.",effect:"read",availability:"bridge",callerOrigins:["http://127.0.0.1:8080"],inputSchema:{type:"object",properties:{region:{type:"string",enum:["All","Boston","Bay Area"]}},required:["region"],additionalProperties:false},execute:({region})=>search(region)});}

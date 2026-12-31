@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "career_network"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
