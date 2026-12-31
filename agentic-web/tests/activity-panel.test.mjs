@@ -25,3 +25,16 @@ test("a declined or failed remote tool is never a successful receipt",()=>{
  assert.equal(evidenceEvent({kind:"model_call",phase:"update",streamChunk:"private"}),null);
 });
 
+
+test("native CRUSE review and refused or cancelled action cannot count as a saved receipt",()=>{
+ const common={kind:"tool",phase:"end",status:"ok",toolKind:"website",tool:"website_record_demo_intent",origin:"127.0.0.1:8080"};
+ const cancelled=evidenceEvent({...common,resultPreview:'{"status":"cancelled","message":"Customer declined; nothing was submitted."}'});
+ assert.equal(cancelled.label,"Action cancelled");assert.equal(cancelled.counter,null);
+ assert.equal(evidenceEvent({...common,resultPreview:'{"status":"succeeded","result":{"ok":false,"reason":"First shortlist"}}'}).counter,null);
+ assert.equal(evidenceEvent({...common,resultPreview:'{"status":"unknown"}'}).counter,null);
+ assert.equal(evidenceEvent({...common,resultPreview:'{"status":"succeeded","result":{"ok":true}}'}).counter,"receipts");
+ const form=evidenceEvent({kind:"presentation_proposal",phase:"note",agent:"career_advisor",presentation:{components:[{kind:"form"}]}});
+ assert.equal(form.label,"CRUSE form prepared");assert.equal(form.counter,null);
+ const decision=evidenceEvent({kind:"activity_action_review",phase:"note",decision:"decline"});
+ assert.equal(decision.label,"Application intent cancelled");assert.equal(decision.counter,null);
+});

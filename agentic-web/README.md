@@ -266,3 +266,80 @@ node --test "agentic-web/tests/*.test.mjs"
 
 The successful scripted bridge is independent evidence from the incomplete
 natural Nebius tests. The panel does not manufacture successes.
+
+## Native in-chat CRUSE intent form (local fictional demo)
+
+This implements the same **interaction pattern** as the reference pizza demo,
+without modifying the upstream runtime: ordinary website controls remain usable;
+the assistant uses the same existing shortlist action and shared workspace;
+the actual model-call surface exposes `render_cruse`. It generates an ordinary
+version-1 form with two required fields based on returned state: exact IDs/titles
+of currently shortlisted fictional roles, and the action's validated availability
+enum. No `submit.actions` in the form; the official renderer returns selected
+values as a CRUSE interaction on the next model turn. The assistant rereads
+workspace state before requesting `website_record_demo_intent`, which uses the
+official runtime's immutable Review actions dialog. The form is not a confirmation
+and does not itself change the intent. Only an approved successful website
+receipt with `result.ok: true` establishes the saved local fictional intent.
+
+Actual browser evidence from an isolated scripted model test:
+1. [Native chat intake form, visitor chose March](docs/evidence/cruse-generated-intake.png).
+2. Native review was displayed with exact role and March; Cancel returned a
+   cancelled receipt, left the intent empty, and preserved the shortlist.
+3. Reopened the form, selected February.
+   [Native Review actions dialog](docs/evidence/cruse-native-review.png).
+4. Clicked Confirm actions, and the [chat confirmed returned receipt](docs/evidence/cruse-confirmed-chat.png).
+   [Ordinary workspace displays same saved intent](docs/evidence/cruse-shared-workspace.png).
+   Exact result: GR-101 | Retrieval research intern | February 2027 | Fictional review saved locally.
+
+13 scripted model HTTP requests, 9 actual tool calls. Trace review decisions:
+shown, decline, shown, allow. Actual DOM dropdowns and submit button were operated
+by the test; native confirmation was clicked, never bypassed. No personal data,
+no real application, no employer-side write, and no real inference took place.
+The new panel also observes native review decisions and distinguishes cancelled,
+refused, unknown, and succeeded receipts. Replay the diagnostic (no paid calls):
+
+~~~powershell
+node agentic-web/tools/check_cruse_intent_browser.mjs C:\path\to\agentic-web-reference
+~~~
+
+An optional fourth CLI argument is an existing evidence output directory after
+the explicit Edge executable path. The committed screenshots are actual browser
+captures from the passing test. The scripted router's name is not proof that any
+real GPT model was called.
+
+### External employer workflow: planned, not implemented
+
+The TNJobs peer exposes public read-only job and salary search. When the user
+asks what jobs match a resume, a future workflow must separate local profile
+analysis from external query: extract and approve a minimal nonsensitive skill,
+location and role query; do not send a resume to a generic search peer. Show only
+returned title, employer, original posting link and source status. The user can
+open an original listing. A posting link is **not** an application receipt, and
+external listings must not be put in the local GR-ID fictional intent workspace.
+
+Only if a separate, legitimate employer publishes authorized application actions
+could the site implement the next steps:
+
+- Discover a compatible employer's own network/capability and verify its origin,
+  authentication and permitted actions. Ask for explicit consent before contact.
+- Invoke a permitted read-only `get_application_schema` action for the chosen
+  exact role ID. Render required fields dynamically from that actual schema;
+  no guessing, scraping or unauthorized form filling. Show exactly what data
+  would go to which employer, minimize data, validate required fields, and don't
+  request or share credentials in chat.
+- Preview a complete, immutable payload; the user must explicitly approve any
+  actual application submission to that employer. Only then call a published,
+  authorized `submit_application` action on the correctly authenticated
+  employer origin, using an idempotency key and exact role/schema revision.
+- Show a verified returned receipt with the employer's request/application ID,
+  source and status. If the result is declined, failed, unknown or absent, say
+  so; never claim submission from generated text, a clicked link, or a timeout.
+  Recheck the existing receipt before retrying any unknown outcome to prevent
+  duplicate applications.
+
+No external employer application actions were discovered or invoked here. The
+verified local CRUSE demo illustrates only the interaction and confirmation
+contract; genuine autonomous external BYOK read remains unverified as recorded
+above. Existing direct A2A probes and live scripted TNJobs public read are
+separate capabilities. This is not production recruiting or resume submission.

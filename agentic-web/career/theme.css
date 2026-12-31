@@ -6,3 +6,12 @@
 @media(max-width:720px){.activity-shell{padding:12px}.activity-heading{align-items:flex-start;flex-direction:column}.activity-grid{grid-template-columns:1fr}.activity-counters{grid-template-columns:repeat(2,minmax(0,1fr))}.activity-timeline summary{display:block}.activity-time{white-space:normal}.activity-row{align-items:flex-start}}
 
 /* Diagnostic harness labels its scripted endpoint; hide the native duplicate badge only for that explicit mode. */ .activity-diagnostic .ns-llmbadge{display:none}
+/* Native CRUSE form and review surfaces retain their original runtime behavior. */
+#agent-app .ns-widget:has(.ns-w-form){background:#fffdf8;border-color:#c8d5c2;border-radius:14px;box-shadow:0 7px 24px -18px #385b4966;max-width:100%;margin:10px 0;padding:15px}
+#agent-app .ns-w-form .ns-w-row{margin:10px 0}#agent-app .ns-w-form select{width:100%;max-width:100%;font-size:14px}#agent-app .ns-w-form .ns-w-btn{background:#4a4138;padding:10px 14px}
+body>dialog:has(h2){color:#362e27;background:#fffdf8!important;border:1px solid #c8d5c2!important;border-radius:18px!important;box-shadow:0 14px 48px #352c2250}
+body>dialog:has(h2)::backdrop{background:#201a16aa}body>dialog:has(h2) h2{font-size:30px;margin:0 0 12px}
+body>dialog:has(h2) pre{background:#f4eee5;border-radius:10px;padding:14px;font-size:13px;line-height:1.6}
+body>dialog:has(h2) button{border:1px solid #4a4138;border-radius:8px;padding:10px 16px;margin:4px 8px 0 0;background:#4a4138;color:white;cursor:pointer}
+body>dialog:has(h2) button:last-child{background:transparent;color:#4a4138}
+.activity-diagnostic [data-ns-slot="header"]::after{content:"Scripted diagnostic - no real model inference";display:block;padding:5px 9px;margin:4px 0 5px;font-size:11px;font-weight:700;color:#725018;background:#fff0d4;border-radius:8px}

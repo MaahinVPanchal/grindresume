@@ -19,8 +19,10 @@ function duration(ev){const n=safeCount(ev.durationMs);return n===null?"":n<1000
 function receiptStatus(ev){
   const raw=typeof ev.resultPreview==="string"?ev.resultPreview:"";
   if(ev.status==="error"||/^(Error|Skipped|The user declined)/i.test(raw))return "failed";
+  if(/"status"\s*:\s*"cancelled"/.test(raw))return "cancelled";
+  if(/"ok"\s*:\s*false/.test(raw))return "failed";
   if(/"status"\s*:\s*"succeeded"/.test(raw))return "receipt";
-  if(/"status"\s*:\s*"(failed|error|denied|rejected)"/.test(raw))return "failed";
+  if(/"status"\s*:\s*"(failed|error|denied|rejected|unknown)"/.test(raw))return "failed";
   return "returned";
 }
 export function evidenceEvent(ev){
@@ -37,12 +39,18 @@ export function evidenceEvent(ev){
     if(!labels[ev.decision])return null;
     return row(labels[ev.decision],peer,["allow","always"].includes(ev.decision)?"complete":ev.decision==="shown"?"pending":"error");
   }
+  if(ev.kind==="activity_action_review"&&ev.phase==="note"){
+    const labels={shown:"Review dialog opened",allow:"Application intent confirmed",decline:"Application intent cancelled",error:"Review interrupted"};
+    if(!labels[ev.decision])return null;
+    return row(labels[ev.decision],"Fictional local action only",ev.decision==="shown"?"pending":ev.decision==="allow"?"complete":"neutral");
+  }
+  if(ev.kind==="presentation_proposal"&&ev.phase==="note"&&ev.agent==="career_advisor"&&ev.presentation?.components?.some(c=>c.kind==="form"))return row("CRUSE form prepared","Native interactive intake, not an application","complete");
   if(ev.kind==="remote_fetch")return start?row("Loading peer network",peer,"running"):end?row(fail?"Peer load failed":"Peer network loaded",peer+" / "+safeId(ev.network),fail?"error":"complete"):null;
   if(ev.kind==="remote_call")return start?row("External agent executing",peer+" / "+safeId(ev.network)+" · runs in this browser","running","peerCalls"):end?row(fail?"External agent failed":"External agent returned a reply",peer+" / "+safeId(ev.network),fail?"error":"complete",fail?null:"peerReplies"):null;
   if(ev.kind==="tool"&&end){
     const name=safeId(ev.tool),kind=safeId(ev.toolKind),rs=receiptStatus(ev);
     const reality=kind==="website"&&rs==="receipt";
-    return row(rs==="failed"?"Tool did not complete":reality?"Grounded website receipt":"Tool returned output",name+" · "+origin+" · "+(reality?"status: succeeded":rs==="failed"?"not a successful receipt":"no website receipt asserted"),rs==="failed"?"error":reality?"complete":"neutral",reality?"receipts":null);
+    return row(rs==="cancelled"?"Action cancelled":rs==="failed"?"Tool did not complete":reality?"Grounded website receipt":"Tool returned output",name+" · "+origin+" · "+(reality?"status: succeeded":rs==="cancelled"?"no action submitted":rs==="failed"?"not a successful receipt":"no website receipt asserted"),rs==="failed"?"error":reality?"complete":"neutral",reality?"receipts":null);
   }
   if(ev.kind==="composition_limit")return row("Delegation skipped","Runtime peer or composition limit reached","error");
   return null;
@@ -98,6 +106,19 @@ export function mountActivityPanel({engine,trace,root=document.querySelector("#c
   for(const e of trace.events||[])accept(e);
   const listener=e=>accept(e.detail);trace.addEventListener("event",listener);
   const previousConsent=engine.onConsent;
+  const previousReview=engine.onActionConfirm;
+  if(typeof previousReview==="function"){
+    engine.onActionConfirm=async items=>{
+      // Report only the native local fictional intent review, never arguments.
+      const isIntent=Array.isArray(items)&&items.some(i=>(i.action==="record_demo_intent"||String(i.action||"").endsWith("#record_demo_intent")));
+      if(isIntent)trace.note("activity_action_review",{decision:"shown"});
+      try{
+        const choice=await previousReview(items);
+        if(isIntent)trace.note("activity_action_review",{decision:choice===true?"allow":"decline"});
+        return choice;
+      }catch(error){if(isIntent)trace.note("activity_action_review",{decision:"error"});throw error;}
+    };
+  }
   if(typeof previousConsent==="function"){
     engine.onConsent=async info=>{
       trace.note("activity_consent",{peerOrigin:safeHost(info.peerOrigin),decision:"shown"});
@@ -112,5 +133,5 @@ export function mountActivityPanel({engine,trace,root=document.querySelector("#c
     const el=document.querySelector("#agent-app .ns-settings");if(!el)return;el.open=true;el.scrollIntoView({behavior:"smooth",block:"center"});el.querySelector("summary")?.focus();
   });
   render();
-  return {setDiagnosticMode(value=true){diagnostic=Boolean(value);root.closest(".assistant")?.classList.toggle("activity-diagnostic",diagnostic);render();},dispose(){trace.removeEventListener("event",listener);engine.onConsent=previousConsent;},summary(){return {...counts,turnCount,scripted:diagnostic};}};
+  return {setDiagnosticMode(value=true){diagnostic=Boolean(value);root.closest(".assistant")?.classList.toggle("activity-diagnostic",diagnostic);render();},dispose(){trace.removeEventListener("event",listener);engine.onConsent=previousConsent;engine.onActionConfirm=previousReview;},summary(){return {...counts,turnCount,scripted:diagnostic};}};
 }
