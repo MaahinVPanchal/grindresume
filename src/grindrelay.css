@@ -1,0 +1,62 @@
+/* Original GrindRelay challenge-only visual system. Normal app variables and layout are unchanged. */
+.grindrelay-stage {
+  --background:#f4f7fa; --foreground:#14253c; --card:#fff; --card-foreground:#14253c;
+  --popover:#fff; --popover-foreground:#14253c; --primary:#126d63; --primary-foreground:#fff;
+  --secondary:#e8f3f1; --secondary-foreground:#16463f; --muted:#eaf0f5; --muted-foreground:#526378;
+  --accent:#d9f3ed; --accent-foreground:#0b514a; --destructive:#b42328; --destructive-foreground:#fff;
+  --border:#dce5ed; --input:#d6e1e9; --ring:#1a897d; --glass:#fff; --glass-strong:#f7fafb;
+  --sage:#d3f2e7; --peach:#fbe1cf; --shadow-soft:0 7px 26px #1b375509; --radius:.75rem;
+  --font-display:"Figtree",ui-sans-serif,system-ui,sans-serif;
+  color:var(--foreground);background:radial-gradient(ellipse at 83% 0%,#d7e8ef 0%,transparent 30rem),#f4f7fa;
+  font-family:var(--font-sans);
+}
+.grindrelay-stage .font-display{font-family:var(--font-display);font-weight:680;letter-spacing:-.035em}
+.grindrelay-stage > header {background:#fff;box-shadow:0 1px 10px #122a3a0b;border-color:#dce5ed}
+.grindrelay-stage > header nav {gap:.4rem}
+.grindrelay-stage > header nav a{border-radius:.65rem;padding:.55rem .85rem}
+.grindrelay-stage > footer{background:#eef3f6}
+.grindrelay-stage .relay-challenge {background:#e8f3f1;border:1px solid #d5e8e4;color:#31554f;box-shadow:none;}
+.grindrelay-stage .relay-challenge strong {color:#173e37}
+.grindrelay-stage .relay-hero{
+  position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(240px,.75fr);align-items:center;gap:2rem;
+  max-width:none; padding:2rem 2.25rem;border-radius:1.4rem;background:radial-gradient(ellipse at 95% 20%,#17675e 0%,transparent 46%),linear-gradient(125deg,#14273d,#193d4b);color:#fff;
+  box-shadow:0 16px 34px #1b37551c;
+}
+.grindrelay-stage .relay-hero h1{color:#fff;font-weight:720;font-size:clamp(2.2rem,4vw,3.5rem);line-height:1.08}
+.grindrelay-stage .relay-hero p{color:#d6e7ed}
+.grindrelay-stage .relay-hero > div:first-child > p:first-child {color:#a3f0d8;font-size:.72rem}
+.grindrelay-stage .relay-hero a.bg-primary{background:#a7efcf;color:#163d37;font-weight:750}
+.grindrelay-stage .relay-hero a.glass{background:#ffffff12;border-color:#ffffff42;color:#fff;box-shadow:none}
+.grindrelay-stage .relay-hero a.glass:hover{background:#ffffff27}
+.grindrelay-stage .relay-flow{position:relative;z-index:1;border:1px solid #c6f5ef32;background:#0a1e2d52;padding:1rem;border-radius:1rem}
+.grindrelay-stage .relay-flow-title{display:flex;align-items:center;gap:.5rem;color:#baddd9;font-size:.75rem;text-transform:uppercase;letter-spacing:.045em;margin-bottom:.8rem}
+.grindrelay-stage .relay-dot {width:7px;height:7px;border-radius:50%;background:#a7efcf}
+.grindrelay-stage .relay-flow-node{display:flex;align-items:center;gap:.7rem;background:#f3ffff0e;border:1px solid #c6f5ef27;border-radius:.7rem;padding:.6rem .7rem}
+.grindrelay-stage .relay-flow-node>span{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#a6eacb;color:#154d42;font-weight:800;font-size:.76rem}
+.grindrelay-stage .relay-flow-node strong{display:block;font-size:.87rem;color:#fff}
+.grindrelay-stage .relay-flow-node small{display:block;font-size:.72rem;color:#c2d9dc}
+.grindrelay-stage .relay-flow-line{width:1px;height:9px;background:#87b9b7;margin-left:26px}
+.grindrelay-stage .relay-flow-caption{display:block;margin-top:.65rem;font-size:.67rem;color:#b0c8cd}
+.grindrelay-stage .relay-search{border:1px solid #d6e3ea;padding:1.5rem;box-shadow:0 12px 32px #2443570b}
+.grindrelay-stage .relay-eyebrow{color:#126d63}
+.grindrelay-stage .relay-steps li{background:#f6f9fb;border:1px solid #dce5ed;line-height:1.55;color:#526378}
+.grindrelay-stage .relay-steps li strong{color:#14253c}
+.grindrelay-stage .relay-query{background:#f6f9fb;border:1px solid #dce5ed;border-radius:1rem;padding:1rem}
+.grindrelay-stage .relay-query select{min-height:40px}
+.grindrelay-stage .relay-query input[aria-label="Public job keywords"]{min-height:32px}
+.grindrelay-stage .relay-query button[type=submit],.grindrelay-stage .relay-query button:not([type]){min-height:48px;font-weight:650}
+.grindrelay-stage .relay-query button:disabled{background:#84979a;color:#fff;opacity:1}
+.grindrelay-stage .relay-consent{background:#e9f3f1;border:1px solid #d3e5e1;border-radius:10px;padding:.75rem;color:#345852;line-height:1.5}
+.grindrelay-stage input[type=checkbox]{accent-color:#126d63;width:17px;height:17px;flex-shrink:0}
+.grindrelay-stage .relay-loading{display:flex;gap:.6rem;align-items:center;color:#126d63;font-weight:600}
+.grindrelay-stage .relay-loading-dot{width:8px;height:8px;border-radius:50%;background:#126d63}
+.grindrelay-stage .relay-receipt{background:#f0faf6;border-color:#b2ded0}
+.grindrelay-stage .relay-job{background:#fff;box-shadow:0 3px 12px #1749590a;display:flex;flex-direction:column}
+.grindrelay-stage .relay-job h4{font-size:1rem;line-height:1.4}
+.grindrelay-stage .relay-job>div:last-child{margin-top:auto;padding-top:1rem}
+.grindrelay-stage .relay-employer-hero{background:linear-gradient(125deg,#e3eeef,#f7fbfc);border:1px solid #d7e6e8;border-radius:1.4rem;padding:1.6rem}
+.grindrelay-stage .relay-employer-tabs{background:#e5edf2;border:1px solid #d9e3ea;border-radius:.9rem;padding:.4rem;max-width:max-content}
+.grindrelay-stage .relay-employer-tabs button{box-shadow:none;min-height:42px}
+.grindrelay-stage .agent-workspace-route #agent-app{--ns-font:"Figtree",system-ui,sans-serif;--ns-bg:#fff;--ns-fg:#14253c;--ns-primary:#126d63;--ns-accent:#126d63;--ns-border:#dce5ed;--ns-panelbg:#f7fafb;--ns-msgbg:#eaf2f4;--ns-muted:#526378}
+.grindrelay-stage .agent-workspace-route #agent-app .ns-chat{border-radius:14px;overflow:hidden}
+@media (max-width:760px){.grindrelay-stage .relay-hero{grid-template-columns:1fr;padding:1.35rem;gap:1.15rem}.grindrelay-stage .relay-flow{display:none}.grindrelay-stage .relay-search{padding:1rem}.grindrelay-stage .relay-query{padding:.75rem}.grindrelay-stage .relay-query button{width:100%;min-height:44px}.grindrelay-stage .relay-challenge{gap:.45rem}.grindrelay-stage .relay-challenge img{flex-shrink:0}.grindrelay-stage > header nav a{font-size:.87rem;padding:.45rem .7rem}.grindrelay-stage .relay-employer-hero{padding:1.15rem}}

@@ -137,16 +137,19 @@ function AgentWorkspacePage() {
 
   return <Shell>
     <div className={challengeStage?"agent-workspace-route space-y-5 py-5 sm:py-6":"agent-workspace-route space-y-7 py-8 sm:py-10"}>
-      <section className="max-w-4xl">
+      <section className={challengeStage?"relay-hero":"max-w-4xl"}>
+        <div className={challengeStage?"relay-hero-copy":""}>
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"><Network className="size-4" /> Open Agentic Web · Research preview</p>
         <h1 className="mt-3 font-display text-5xl leading-tight sm:text-6xl">Agent Workspace</h1>
         <p className="mt-4 max-w-3xl text-lg text-muted-foreground">{challengeStage?"Compare independent job agents, see real evidence, and apply directly to participating employers with your approval.":"Discover live job agents, find actual employer listings and prepare applications inside "+publicBrand+"."}</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          {challengeStage&&<a href="#live-agent-jobs" className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground">Try live job search</a>}<a href="#agent-app" className={challengeStage?"rounded-full glass px-5 py-2.5 text-sm font-medium":"rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"}>Open agent assistant</a>
+          {challengeStage&&<a href="#live-agent-jobs" className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground">Try live job search</a>}<a href="#company-directory" className={challengeStage?"rounded-full glass px-5 py-2.5 text-sm font-medium hidden sm:inline-flex":"hidden"}>Browse companies</a><a href="#agent-app" className={challengeStage?"rounded-full glass px-5 py-2.5 text-sm font-medium":"rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"}>Open agent assistant</a>
           <Link to="/grindup" className="rounded-full glass px-4 py-2.5 text-sm font-medium">GrindUp employer applications <ArrowUpRight className="inline size-3" /></Link>
           {!challengeStage&&<Link to="/saved" className="rounded-full glass px-4 py-2.5 text-sm font-medium">Your private Saved roles <ArrowUpRight className="inline size-3" /></Link>}
           {!challengeStage&&<Link to="/resume" className="rounded-full glass px-4 py-2.5 text-sm font-medium">Your private Resume <ArrowUpRight className="inline size-3" /></Link>}
         </div>
+        </div>
+        {challengeStage&&<div className="relay-flow" aria-label="How GrindRelay works"><div className="relay-flow-title"><span className="relay-dot"/> Open agentic web</div><div className="relay-flow-node"><span>01</span><div><strong>Your request</strong><small>Public job keywords</small></div></div><div className="relay-flow-line"/><div className="relay-flow-node"><span>02</span><div><strong>Independent agent</strong><small>Card check + consent</small></div></div><div className="relay-flow-line"/><div className="relay-flow-node"><span>03</span><div><strong>Source and receipt</strong><small>Evidence, not promises</small></div></div><small className="relay-flow-caption">Illustrative workflow · actual execution receipts below</small></div>}
       </section>
 
       {challengeStage&&<LiveAgentJobs/>}

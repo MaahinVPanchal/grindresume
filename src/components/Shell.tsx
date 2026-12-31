@@ -1,3 +1,4 @@
+import "@/grindrelay.css";
 import { Button } from "@/components/Button";
 import { Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from "react";
@@ -43,13 +44,13 @@ export function Shell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
   return (
-    <div className="relative isolate min-h-screen">
-      <div
+    <div className={challengeStage?"grindrelay-stage relative isolate min-h-screen":"relative isolate min-h-screen"}>
+      {!challengeStage&&<><div
         className="fixed inset-0 -z-10 bg-cover bg-center"
         style={{ backgroundImage: "url(/tavily-landscape.jpg)" }}
         aria-hidden
       />
-      <div className="fixed inset-0 -z-10 bg-background/35" aria-hidden />
+      <div className="fixed inset-0 -z-10 bg-background/35" aria-hidden /></>}
       <header
         className={`sticky top-0 z-40 w-full border-b bg-background/75 backdrop-blur-xl transition ${
           scrolled ? "border-border/60 shadow-[0_1px_16px_-6px_oklch(0.25_0.01_60/0.18)]" : "border-border/30"
@@ -61,10 +62,10 @@ export function Shell({ children }: { children: ReactNode }) {
               {challengeStage?<Network className="size-5" aria-hidden/>:"g"}
             </span>
             <span className="text-lg font-semibold tracking-tight">{publicBrand}</span>
-            <span className="hidden font-display text-base italic text-muted-foreground/80 xl:inline">/careers</span>
+            <span className="hidden font-display text-base italic text-muted-foreground/80 xl:inline">{challengeStage?"/ agent relay":"/careers"}</span>
           </Link>
           <nav aria-label="Primary" className="order-3 flex w-full flex-wrap items-center justify-center gap-1 text-sm lg:order-none lg:w-auto">
-            {challengeStage?<>{([{to:"/agent-workspace",label:"Agent Workspace"},{to:"/agent-workspace",hash:"company-directory",label:"Discover"},{to:"/grindup",label:"Employer Applications"}] as const).map(item=><Link key={item.label} to={item.to} {...("hash" in item?{hash:item.hash}:{})} activeOptions={{exact:true,includeHash:true}} className="rounded-full px-3 py-1.5 font-medium text-muted-foreground transition hover:bg-foreground/5 hover:text-foreground" activeProps={{className:"bg-primary !text-primary-foreground shadow-sm"}}>{item.label}</Link>)}</>:<>
+            {challengeStage?<>{([{to:"/agent-workspace",label:"Agent Workspace"},{to:"/grindup",label:"Employer Applications"}] as const).map(item=><Link key={item.label} to={item.to} activeOptions={{exact:true,includeHash:true}} className="rounded-full px-3 py-1.5 font-medium text-muted-foreground transition hover:bg-foreground/5 hover:text-foreground" activeProps={{className:"bg-primary !text-primary-foreground shadow-sm"}}>{item.label}</Link>)}</>:<>
             {([
               ["/", "Discover"],
               ["/resume", "Resume"],
@@ -102,7 +103,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-5 pb-8">{challengeStage&&<aside className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-border/60 bg-background/85 px-4 py-2 text-xs" role="note"><img src="/wwaw-challenge-reference.png" alt="WWAW challenge reference mark" className="h-9 w-12 rounded bg-white object-contain" width="48" height="36"/><div><strong>GrindRelay | Built for the <a href="https://cognizant-agenticweb.devpost.com/" target="_blank" rel="noreferrer" className="underline">Open Agentic Web Challenge</a>.</strong> Independent prototype, not an affiliation. Separate staging account; legacy paid features unavailable.</div></aside>}{children}</main>
+      <main className="mx-auto max-w-7xl px-5 pb-8">{challengeStage&&<aside className="relay-challenge mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-border/60 bg-background/85 px-4 py-2 text-xs" role="note"><img src="/wwaw-challenge-reference.png" alt="WWAW challenge reference mark" className="h-9 w-12 rounded bg-white object-contain" width="48" height="36"/><div><strong>GrindRelay | Built for the <a href="https://cognizant-agenticweb.devpost.com/" target="_blank" rel="noreferrer" className="underline">Open Agentic Web Challenge</a>.</strong> Independent prototype, not an affiliation. Separate staging account; legacy paid features unavailable.</div></aside>}{children}</main>
       <footer className="relative mt-4 overflow-hidden border-t border-border/40">
         <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 select-none text-center font-display text-[13vw] italic leading-[0.85] text-foreground/5 sm:text-[9vw]">
           {publicBrand}
