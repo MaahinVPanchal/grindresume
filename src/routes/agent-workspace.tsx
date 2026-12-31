@@ -7,6 +7,7 @@ import { grindupActions } from "@/lib/grindup-actions";
 import type { PublicRole } from "@/lib/grindup";
 import { publicJobAgentAction } from "@/lib/public-job-agent-action";
 import { LiveAgentJobs } from "@/components/LiveAgentJobs";
+import { challengeStage, publicBrand } from "@/lib/challenge-stage";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/Button";
 import { companyLink } from "@/lib/company-slug";
@@ -17,8 +18,8 @@ const runtimeBase = "/agent-workspace";
 export const Route = createFileRoute("/agent-workspace")({
   head: () => {
     const head = pageHead({
-      title: "Agent Workspace - GrinderResume",
-      description: "Explore the public company directory, consented agent collaboration and an isolated fictional application review.",
+      title: "Agent Workspace - "+publicBrand,
+      description: challengeStage?"GrindRelay: independent public job-agent discovery, private saved roles and opt-in employer applications. Built for the Open Agentic Web Challenge.":"Explore the public company directory, consented agent collaboration and an isolated fictional application review.",
       path: "/agent-workspace",
       noindex: true,
     });
@@ -139,12 +140,12 @@ function AgentWorkspacePage() {
       <section className="max-w-4xl">
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"><Network className="size-4" /> Open Agentic Web · Research preview</p>
         <h1 className="mt-3 font-display text-5xl leading-tight sm:text-6xl">Agent Workspace</h1>
-        <p className="mt-4 max-w-3xl text-lg text-muted-foreground">Discover live job agents, find actual employer listings and prepare applications inside GrinderResume.</p>
+        <p className="mt-4 max-w-3xl text-lg text-muted-foreground">Discover live job agents, find actual employer listings and prepare applications inside {publicBrand}.</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <a href="#agent-app" className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground">Open agent assistant</a>
           <Link to="/grindup" className="rounded-full glass px-4 py-2.5 text-sm font-medium">GrindUp employer applications <ArrowUpRight className="inline size-3" /></Link>
           <Link to="/saved" className="rounded-full glass px-4 py-2.5 text-sm font-medium">Your private Saved roles <ArrowUpRight className="inline size-3" /></Link>
-          <Link to="/resume" className="rounded-full glass px-4 py-2.5 text-sm font-medium">Your private Resume <ArrowUpRight className="inline size-3" /></Link>
+          {!challengeStage&&<Link to="/resume" className="rounded-full glass px-4 py-2.5 text-sm font-medium">Your private Resume <ArrowUpRight className="inline size-3" /></Link>}
         </div>
       </section>
 

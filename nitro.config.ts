@@ -13,9 +13,9 @@ const discovery = [
   "/.well-known/agent-card.json",
 ];
 export default defineNitroConfig({
-  routeRules: Object.fromEntries(discovery.map(route => [route, { headers: {
+  routeRules: { ...Object.fromEntries(discovery.map(route => [route, { headers: {
     "access-control-allow-origin": "*",
     "access-control-allow-methods": "GET, HEAD, OPTIONS",
     "x-content-type-options": "nosniff",
-  }}])),
+  }}])), ...(process.env.GRINDUP_HACKATHON_DEPLOY==="1"?{"/":{redirect:"/agent-workspace/"}}:{}) },
 });

@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
+import { challengeStage } from "@/lib/challenge-stage";
 import { Shell } from "@/components/Shell";
 import { supabase } from "@/integrations/supabase/client";
 import { publicRole, type PublicRole } from "@/lib/grindup";
@@ -10,7 +11,7 @@ import { pageHead } from "@/lib/seo";
 import { z } from "zod";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 
-export const Route=createFileRoute("/grindup")({head:()=>pageHead({title:"GrindUp · Employer applications",description:"Opt-in employer roles and reviewed applications.",path:"/grindup",noindex:true}),component:GrindUpPage});
+export const Route=createFileRoute("/grindup")({head:()=>pageHead({title:challengeStage?"GrindUp | GrindRelay":"GrindUp | Employer applications",description:"Opt-in employer roles and reviewed applications.",path:"/grindup",noindex:true}),component:GrindUpPage});
 type EmployerRole=Database["public"]["Tables"]["grindup_roles"]["Row"];
 type Application=Database["public"]["Tables"]["grindup_applications"]["Row"];
 type EmployerRequest=Database["public"]["Tables"]["grindup_employer_requests"]["Row"];

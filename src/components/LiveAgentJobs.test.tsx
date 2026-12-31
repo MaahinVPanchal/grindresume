@@ -1,0 +1,26 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { LiveAgentJobs } from "./LiveAgentJobs";
+vi.mock("@/components/SaveRole",()=>({SaveRole:()=>null}));
+vi.mock("@tanstack/react-router",()=>({Link:({children}:{children:React.ReactNode})=>children}));
+afterEach(()=>vi.unstubAllGlobals());
+it("requires fresh consent when the visitor selects another independent job agent",async()=>{
+ const fetch=vi.fn(async(_url:string,_init:RequestInit)=>new Response(JSON.stringify({discoveryMode:"direct-user-selected",discoveredTotal:null,discoveredPage:[],selected:{name:"Aback Jobs",protocol:"A2A 0.3 JSONRPC",skill:{name:"Search",description:"Read only"},card:"https://abackjobs.com/.well-known/agent-card.json"},jobs:[{title:"Fixture role",company:"Fixture",location:"US",postedAt:"",applyUrl:"https://abackjobs.com/jobs/example"}],receipts:[],fetchedAt:"2027-01-01",linkKind:"provider"})));
+ vi.stubGlobal("fetch",fetch);
+ render(<LiveAgentJobs/>);
+ const input=screen.getByRole("textbox",{name:"Public job keywords"});
+ const consent=screen.getByRole("checkbox");
+ const submit=screen.getByRole("button",{name:"Search live agents"});
+ fireEvent.change(input,{target:{value:"research intern"}});
+ fireEvent.click(consent);
+ expect(submit).not.toBeDisabled();
+ fireEvent.change(screen.getByRole("combobox",{name:"Public job agent"}),{target:{value:"aback"}});
+ expect(submit).toBeDisabled();
+ expect(fetch).not.toHaveBeenCalled();
+ fireEvent.click(consent);
+ fireEvent.click(submit);
+ await waitFor(()=>expect(screen.getByRole("link",{name:"Open Aback job page"})).toHaveAttribute("href","https://abackjobs.com/jobs/example"));
+ expect(screen.getByText(/Original employer link not verified/)).toBeInTheDocument();
+ expect(fetch).toHaveBeenCalledTimes(1);
+ expect(JSON.parse(fetch.mock.calls[0]![1]!.body as string)).toEqual({query:"research intern",provider:"aback"});
+});

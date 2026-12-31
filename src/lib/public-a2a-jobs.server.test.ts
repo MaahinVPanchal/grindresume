@@ -32,3 +32,18 @@ describe("public job agent discovery",()=>{
  it("does not bypass a failing current peer card",async()=>{const fetch=fake({outage:true,failPeer:true});await expect(searchPublicA2AJobs("research intern")).rejects.toMatchObject({phase:"farro-card",kind:"http",upstreamStatus:403});expect(fetch).toHaveBeenCalledTimes(2);});
  it("rejects personal query data before any request",async()=>{const fetch=fake();await expect(searchPublicA2AJobs("my resume")).rejects.toThrow();expect(fetch).not.toHaveBeenCalled();});
 });
+
+describe("explicit Aback provider",()=>{
+ it("verifies its unauthenticated 0.3 card and only returns labeled source links",async()=>{
+  const fn=vi.fn(async(url:string,init?:RequestInit)=>{
+   if(url==="https://abackjobs.com/.well-known/agent-card.json")return json({protocolVersion:"0.3.0",url:"https://abackjobs.com/a2a",name:"Aback Jobs",description:"Read only",supportedInterfaces:[{url:"https://abackjobs.com/a2a",protocolBinding:"JSONRPC",protocolVersion:"0.3.0"}],skills:[{id:"search_jobs",name:"Search jobs",description:"Free read"}],security:[{}]});
+   expect(url).toBe("https://abackjobs.com/a2a");expect(init?.credentials).toBe("omit");
+   const req=JSON.parse(String(init?.body));expect(req.method).toBe("message/send");expect(req.params.message.parts[0].text).toContain("research intern");
+   return json({jsonrpc:"2.0",id:req.id,result:{kind:"message",role:"agent",messageId:"test",metadata:{skill:"search_jobs",protocolVersion:"0.3.0"},parts:[{kind:"data",data:{jobs:[{title:"Fixture",company:"Example",location:"US",posted_at:null,url:"https://abackjobs.com/jobs/example"},{title:"Untrusted",company:"Example",location:"US",posted_at:null,url:"https://example.com/"}]}}]}});
+  });
+  vi.stubGlobal("fetch",fn);
+  const r=await searchPublicA2AJobs("research intern","aback");
+  expect(r.discoveryMode).toBe("direct-user-selected");expect(r.linkKind).toBe("provider");expect(r.jobs).toHaveLength(1);expect(r.receipts).toHaveLength(2);expect(fn).toHaveBeenCalledTimes(2);
+ });
+ it("does not automatically invoke Aback after Farro card refusal",async()=>{const fn=fake({failPeer:true});await expect(searchPublicA2AJobs("research intern","farro")).rejects.toMatchObject({phase:"farro-card",upstreamStatus:403});expect(fn).toHaveBeenCalledTimes(3);expect(fn.mock.calls.every(c=>!String(c[0]).includes("abackjobs.com"))).toBe(true);});
+});

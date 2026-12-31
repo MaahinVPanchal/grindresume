@@ -1,4 +1,5 @@
-export const SITE_URL = "https://grindresume.lovable.app";
+import { challengeStage } from "./challenge-stage";
+export const SITE_URL = challengeStage ? "https://grindrelay.vercel.app" : "https://grindresume.lovable.app";
 
 /** Page-specific head tags: title, description, canonical, og:* and twitter:* all pointing at the page itself. */
 export function pageHead(o: { title: string; description: string; path: string; type?: string; noindex?: boolean }) {

@@ -21,7 +21,7 @@ const forbidden=[tracked.VITE_SUPABASE_URL,tracked.SUPABASE_URL,tracked.VITE_SUP
 if(forbidden.includes(stage)||forbidden.includes(key)||[tracked.VITE_SUPABASE_PROJECT_ID,tracked.SUPABASE_PROJECT_ID].includes(ref))fail("staging must not reuse tracked production project.");
 for(const name of ["SUPABASE_SERVICE_ROLE_KEY","NEBIUS_API_KEY","TAVILY_API_KEY","LOVABLE_API_KEY","OTARI_MASTER_KEY","VITE_SUPABASE_SERVICE_ROLE_KEY","VITE_NEBIUS_API_KEY","VITE_TAVILY_API_KEY","VITE_OTARI_API_KEY"]){if(env[name])fail("server-funded or privileged key not allowed on challenge build: "+name);}
 const preset=env.NITRO_PRESET||"vercel";if(!["vercel","node-server"].includes(preset))fail("supported targets: vercel or node-server.");
-const r=spawnSync(process.execPath,[resolve("node_modules/vite/bin/vite.js"),"build"],{stdio:"inherit",env:{...env,NITRO_PRESET:preset}});
+const r=spawnSync(process.execPath,[resolve("node_modules/vite/bin/vite.js"),"build"],{stdio:"inherit",env:{...env,NITRO_PRESET:preset,VITE_GRINDUP_HACKATHON_DEPLOY:"1"}});
 if(r.status!==0)process.exit(r.status||1);
 const pub=preset==="vercel"?".vercel/output/static":".output/public";
 if(!existsSync(pub))fail("public build output not found.");

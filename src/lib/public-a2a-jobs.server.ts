@@ -6,7 +6,7 @@ const object = z.record(z.string(), z.unknown());
 const cardSchema = z.object({ name:z.string(), description:z.string(), supportedInterfaces:z.array(z.object({url:z.string(),protocolBinding:z.string(),protocolVersion:z.string()})), skills:z.array(z.object({id:z.string(),name:z.string(),description:z.string()})), securitySchemes:z.unknown().optional(),securityRequirements:z.unknown().optional() });
 export const jobSearchInput = z.string().trim().min(2).max(80).regex(/^[\p{L}\p{N} .+#&(),/-]+$/u).refine(s=>!/(https?:|www\.|\d{7,}|\b(?:email|phone|password|resume|résumé|cv|address)\b)/i.test(s),"Use job keywords only, not personal details.");
 type Endpoint = typeof REGISTRY;
-const phases=["registry-card","registry-discovery","farro-card","farro-search"] as const;
+const phases=["registry-card","registry-discovery","farro-card","farro-search","aback-card","aback-search"] as const;
 type Phase=typeof phases[number];
 export class PublicAgentLookupError extends Error {
  constructor(readonly phase:Phase,readonly kind:"http"|"timeout"|"network"|"invalid-response"|"no-compatible-peer",readonly upstreamStatus?:number){super("Public agent lookup failed");}
@@ -24,9 +24,9 @@ function safeFailure(e:PublicAgentLookupError){return {phase:e.phase,kind:e.kind
 type Receipt = { target:string; operation:string; httpStatus:number; elapsedMs:number; messageId?:string|undefined; responseId?:string|undefined };
 function clip(s:string,n=400){return s.slice(0,n);}
 function publicLink(value:unknown){if(typeof value!=="string"||value.length>2048)return null;try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password||u.port||/^(localhost|\d|\[)/i.test(u.hostname))return null;return u.href;}catch{return null;}}
-async function boundedJson(url:string,init:RequestInit={}){
+async function boundedJson(url:string,init:RequestInit={},timeoutMs=18000){
  const start=Date.now();
- const response=await fetch(url,{...init,redirect:"error",credentials:"omit",signal:AbortSignal.timeout(18000),headers:{"Accept":"application/json",...init.headers}});
+ const response=await fetch(url,{...init,redirect:"error",credentials:"omit",signal:AbortSignal.timeout(timeoutMs),headers:{"Accept":"application/json",...init.headers}});
  if(!response.ok)throw Error("Upstream HTTP "+response.status);
  const reader=response.body?.getReader();if(!reader)throw Error("Empty upstream response");
  const decoder=new TextDecoder();let body="",size=0;
@@ -50,7 +50,8 @@ async function send(target:Endpoint, data:Record<string,unknown>){
  if(!part)throw Error("A2A did not return structured data");
  return {data:object.parse(part.data),receipt:{target:target.endpoint,operation:target.skill,httpStatus:r.httpStatus,elapsedMs:r.elapsedMs,messageId,responseId:response.result.message.messageId} as Receipt};
 }
-export async function searchPublicA2AJobs(raw:unknown){
+export async function searchPublicA2AJobs(raw:unknown,provider:"farro"|"aback"="farro"){
+ if(provider==="aback")return searchAbackJobs(raw);
  const query=jobSearchInput.parse(raw);
  let receipts:Receipt[]=[], discoveredTotal:number|null=null;
  let discoveredPage:{name:string;reviewed:boolean}[]=[];
@@ -81,6 +82,31 @@ export async function searchPublicA2AJobs(raw:unknown){
  const jobs=await stage("farro-search",async()=>z.array(z.object({title:z.string(),company:z.string(),location:z.string().nullable().optional(),posted_at:z.string().nullable().optional(),apply_url:z.unknown()})).parse(result.data["jobs"]).flatMap(j=>{
   const applyUrl=publicLink(j.apply_url);return applyUrl?[{title:clip(j.title,200),company:clip(j.company,120),location:clip(j.location??"",160),postedAt:clip(j.posted_at??"",80),applyUrl}]:[];
  }).slice(0,5));
- return {query,discoveryMode,registryFailure,discoveredTotal,discoveredPage,selected:{...selected},jobs,receipts,fetchedAt:new Date().toISOString(),applicationMode:"employer-link-only" as const};
+ return {query,discoveryMode,registryFailure,discoveredTotal,discoveredPage,selected:{...selected},jobs,receipts,fetchedAt:new Date().toISOString(),applicationMode:"employer-link-only" as const,linkKind:"employer" as const};
 }
 
+
+// Independently selected, publicly documented A2A 0.3 read adapter.
+// Never called automatically after Farro denial, and no account/OAuth flow.
+const ABACK_CARD="https://abackjobs.com/.well-known/agent-card.json";
+const ABACK_ENDPOINT="https://abackjobs.com/a2a";
+async function searchAbackJobs(raw:unknown){
+ const query=jobSearchInput.parse(raw);
+ const c=await stage("aback-card",async()=>{
+  const receipt=await boundedJson(ABACK_CARD,{},8000);
+  const value=z.object({protocolVersion:z.literal("0.3.0"),url:z.literal(ABACK_ENDPOINT),name:z.literal("Aback Jobs"),description:z.string(),supportedInterfaces:z.array(z.object({url:z.string(),protocolBinding:z.string(),protocolVersion:z.string()})),skills:z.array(z.object({id:z.string(),name:z.string(),description:z.string()})),security:z.array(z.record(z.string(),z.unknown())).optional()}).parse(receipt.value);
+  if(!value.supportedInterfaces.some(i=>i.url===ABACK_ENDPOINT&&i.protocolBinding==="JSONRPC"&&i.protocolVersion==="0.3.0")||!value.security?.some(x=>Object.keys(x).length===0))throw Error("Expected explicitly unauthenticated Aback interface");
+  const skill=value.skills.find(s=>s.id==="search_jobs");if(!skill)throw Error("Expected public read capability");
+  return {name:value.name,description:clip(value.description,600),skill:{id:skill.id,name:clip(skill.name,100),description:clip(skill.description,600)},card:ABACK_CARD,endpoint:ABACK_ENDPOINT,protocol:"A2A 0.3 JSONRPC",receipt:{target:ABACK_CARD,operation:"Read agent card",httpStatus:receipt.httpStatus,elapsedMs:receipt.elapsedMs} as Receipt};
+ });
+ const id=crypto.randomUUID(),messageId=crypto.randomUUID();
+ const result=await stage("aback-search",async()=>{
+  // The card documents free text search; make only one read request, no login.
+  const r=await boundedJson(ABACK_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({jsonrpc:"2.0",id,method:"message/send",params:{message:{kind:"message",messageId,role:"user",parts:[{kind:"text",text:"Search open jobs and internships: "+query}]}}})},25000);
+  const msg=z.object({jsonrpc:z.literal("2.0"),id:z.literal(id),result:z.object({kind:z.literal("message"),role:z.literal("agent"),messageId:z.string(),metadata:z.object({skill:z.literal("search_jobs"),protocolVersion:z.literal("0.3.0")}),parts:z.array(z.object({kind:z.string(),data:z.unknown().optional()}))})}).parse(r.value).result;
+  const data=z.object({jobs:z.array(z.object({title:z.string(),company:z.string(),location:z.string().nullable(),posted_at:z.string().nullable(),url:z.string()})).max(20)}).parse(msg.parts.find(x=>x.kind==="data")?.data);
+  const jobs=data.jobs.flatMap(j=>{const u=publicLink(j.url);if(!u||new URL(u).origin!=="https://abackjobs.com"||!new URL(u).pathname.startsWith("/jobs/"))return [];return [{title:clip(j.title,200),company:clip(j.company,120),location:clip(j.location??"",160),postedAt:clip(j.posted_at??"",80),applyUrl:u}]}).slice(0,5);
+  return {jobs,receipt:{target:ABACK_ENDPOINT,operation:"search_jobs",httpStatus:r.httpStatus,elapsedMs:r.elapsedMs,messageId,responseId:msg.messageId} as Receipt};
+ });
+ return {query,discoveryMode:"direct-user-selected" as const,registryFailure:undefined,discoveredTotal:null,discoveredPage:[] as {name:string;reviewed:boolean}[],selected:c,jobs:result.jobs,receipts:[c.receipt,result.receipt],fetchedAt:new Date().toISOString(),applicationMode:"source-page-only" as const,linkKind:"provider" as const};
+}
