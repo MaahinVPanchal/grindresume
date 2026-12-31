@@ -181,3 +181,16 @@ Do not run repeated or continuous inference when the laptop is hot. The owner's
 device listed both models on disk and no loaded model after stopping them. The
 real external diagnostic check_tnjobs_real_model.mjs is included for later, but
 its attempt was stopped and is not a verified pass.
+
+### Integrated live A2A read (31 Dec 2026)
+The primary Agent Workspace now performs live public discovery at A2ACards, verifies a reviewed provider's actual card, then calls its A2A 1.0 JSON-RPC Search Jobs skill. No LLM key, applicant data or submission. A2ACards discovery returned 55 matches, 20 evaluated; only Farro's reviewed fixed HTTPS adapter is executable. The implementation refuses unrecognized cards, redirects, mismatched protocol/skill/auth, excessive response bodies and malformed responses; no URL from a peer is fetched by the server. The user explicitly consents to sharing job keywords, then sees actual HTTP status, latency and request/reply IDs. Five provider-reported listings returned in the real browser, including Samsung's Agentic Browser Research Engineer internship, Astera Research Intern and Motional ML Evaluation PhD internship. Employer link is not an application receipt, availability and eligibility are not independently verified. Save Role reuses the existing authenticated RLS workflow; the browser test verified the guest sign-in gate, no database write. The fictional CRUSE lab is collapsed by default.
+
+Run the real app: npm run dev -- --host 127.0.0.1 --port 8082, then visit http://127.0.0.1:8082/agent-workspace.
+Test: node agentic-web/tools/check_integrated_live_a2a.mjs C:\Users\HP\AppData\Local\Temp\agentic-web-reference
+
+Evidence:
+- [Actual registry and peer receipts](integrated-live-a2a-evidence.png).
+- [Five returned employer listing cards](integrated-live-a2a-jobs.png).
+- [Existing sign-in gate on Save Role](integrated-live-a2a-save-gate.png).
+
+Worklittle's [public agent card](https://worklittle.com/.well-known/agent-card.json) explicitly describes A2A search and lists apply_for_job as **MCP/REST only**, signed-in applicant. Its [application API guide](https://docs.worklittle.com/jobs/api/apply-for-jobs) documents authenticated testing; that is not evidence of an A2A write capability. No account or application was created. A future employer-owned A2A write must publish an authenticated application schema and submit skill, explicit review, idempotency, and employer-issued receipt. Agent Customs' Cognizant engine guard is not automatic coverage for this independent A2A adapter.

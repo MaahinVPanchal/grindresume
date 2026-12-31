@@ -71,6 +71,7 @@ try{
  assert.ok(await run.evaluate(`Array.from(document.querySelectorAll('#agent-app .ns-msgs a')).some(a=>a.getAttribute('href')===${JSON.stringify(origin+"/company/openai")})`));
  await shot("integrated-directory-agent.png","document.querySelector('#agent-app').scrollIntoView({block:'start'})");
  await shot("integrated-activity-panel.png","document.querySelector('#career-activity').scrollIntoView({block:'start'})");
+ await run.evaluate("document.querySelector('#fictional-workspace').open=true");
  await run.turn("Shortlist fictional role GR-101 and review a fictional application intent.","decline",60000);
  assert.equal(run.outcome,"ended");
  assert.ok(await run.evaluate("document.querySelector('[data-demo-workspace]').textContent.includes('GR-101')"));
@@ -97,3 +98,4 @@ try{
  console.log("PASS: real app Shell route, same actual company data + link, native CRUSE/confirmation and same React demo receipt, no paid inference.");
  console.log(JSON.stringify({scripted:true,route:origin+"/agent-workspace",company:"OpenAI",path:"/company/openai",receipt,chatCalls,toolCalls:router.toolCalls},null,2));
 }finally{if(run)await run.close();if(client)client.close();await chrome.stop();await router.close();}
+

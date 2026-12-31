@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Building2, Network, Search, ShieldCheck, BookmarkPlus, Trash2 } from "lucide-react";
+import { LiveAgentJobs } from "@/components/LiveAgentJobs";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/Button";
 import { companyLink } from "@/lib/company-slug";
@@ -128,7 +129,7 @@ function AgentWorkspacePage() {
       <section className="max-w-4xl">
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"><Network className="size-4" /> Open Agentic Web · Research preview</p>
         <h1 className="mt-3 font-display text-5xl leading-tight sm:text-6xl">Agent Workspace</h1>
-        <p className="mt-4 max-w-3xl text-lg text-muted-foreground">Research companies, inspect actual agent activity and try a consent-based workflow inside GrinderResume.</p>
+        <p className="mt-4 max-w-3xl text-lg text-muted-foreground">Discover live job agents, find actual employer listings and prepare applications inside GrinderResume.</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <a href="#agent-app" className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground">Open agent assistant</a>
           <Link to="/saved" className="rounded-full glass px-4 py-2.5 text-sm font-medium">Your private Saved roles <ArrowUpRight className="inline size-3" /></Link>
@@ -147,6 +148,7 @@ function AgentWorkspacePage() {
         </div>
       </section>
 
+      <LiveAgentJobs />
       <section className="rounded-2xl glass p-5 sm:p-6" aria-labelledby="public-directory-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">First-party public data · actual app</p>
@@ -165,7 +167,7 @@ function AgentWorkspacePage() {
         <p className="mt-3 text-xs text-muted-foreground">These are real company directory entries, not verified open jobs. Visit a company to research its roles separately, then use the existing Save role control if you choose.</p>
       </section>
 
-      <section className="rounded-2xl border border-dashed border-border bg-background/70 p-5 sm:p-6" id="fictional-workspace" aria-labelledby="demo-title">
+      <details className="rounded-2xl border border-dashed border-border bg-background/70 p-5 sm:p-6" id="fictional-workspace" aria-labelledby="demo-title"><summary className="cursor-pointer font-medium">Optional protocol laboratory: fictional review (not a real application)</summary>
         <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Fictional demo · this tab only</p>
         <h2 id="demo-title" className="mt-2 font-display text-3xl">Practice application review</h2>
         <p className="mt-1 text-sm text-muted-foreground">This is not your private Saved roles. The agent and the buttons use exactly the same demo shortlist and versioned receipt state.</p>
@@ -184,20 +186,21 @@ function AgentWorkspacePage() {
             {demo?.intent ? <><p className="font-semibold text-foreground">Fictional intent saved locally: {demo.intent.id} · {demo.intent.availability}</p><p className="mt-1 break-all font-mono">Local demo receipt: {demo.intent.receiptId}</p><p>Source: {demo.intent.source} · reviewed v{demo.intent.reviewedWorkspaceVersion} → saved v{demo.intent.committedWorkspaceVersion}</p></> : "No fictional intent recorded. Ask the agent to review one of your shortlisted demo roles."}
           </div>
         </div>
-      </section>
+      </details>
 
       <section id="assistant" className="assistant scroll-mt-24 rounded-2xl glass p-4 sm:p-6" aria-labelledby="assistant-title">
-        <h2 id="assistant-title" className="font-display text-3xl">Talk to the agent network</h2>
+        <h2 id="assistant-title" className="font-display text-3xl">Browser agent laboratory (BYOK)</h2>
         <p className="mt-2 text-sm text-muted-foreground">Ask to find a company from the public directory or shortlist a fictional role. An external TNJobs search requires consent; it is read-only. Neither the assistant nor this demo can submit a real application.</p>
         <p id="assistant-status" role="status" className="mt-2 text-xs font-medium text-muted-foreground">{status === "ready" ? "Agent runtime ready. Model configuration and actual replies appear below." : status === "error" ? "Assistant could not start. The public directory still works; refresh to retry." : "Loading the browser runtime..."}</p>
         <div id="career-activity" ref={activityRoot} className="activity-shell">
           <div className="activity-heading"><div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Evidence, not inference</p><h3>Agent activity</h3><p>See the actual provider response, consent, peer dispatch and grounded receipt.</p></div><Button data-activity-settings className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">AI model settings</Button></div>
           <div className="activity-grid"><article className="activity-card" data-activity-byok aria-label="BYOK connection status" /><article className="activity-card"><span className="activity-kicker">This turn · observed events</span><div className="activity-counters" data-activity-totals /><div className="activity-peers" data-activity-peer aria-live="polite"><small>No external peer dispatched yet.</small></div><small>Peer code executes in the browser after consent. A reply alone is not a grounded website receipt.</small></article></div>
           <details className="activity-timeline" open><summary>Execution timeline <span>Actual events only · newest first</span></summary><ol data-activity-log aria-label="Agent execution timeline" aria-live="polite" /></details>
-          <p className="activity-footnote">Cognizant nsDeploy runtime. Direct A2A probes are separate, not integrated here.</p>
+          <p className="activity-footnote">Cognizant nsDeploy runtime. Live A2A search above uses a separate public read-only adapter; this assistant is the browser runtime and optional protocol laboratory.</p>
         </div>
         <div id="agent-app" ref={appRoot}><div data-ns-slot="header" /><div className="assistant-panels"><div data-ns-slot="chat" /><div data-ns-slot="agents" /></div><div data-ns-slot="settings" /></div>
       </section>
     </div>
   </Shell>;
 }
+

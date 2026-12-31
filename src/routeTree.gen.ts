@@ -19,6 +19,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ResumeRouteImport } from './routes/resume'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as YcRouteImport } from './routes/yc'
+import { Route as ApiAgentJobsRouteImport } from './routes/api/agent-jobs'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as CompanyNameRouteImport } from './routes/company.$name'
 
@@ -72,6 +73,11 @@ const YcRoute = YcRouteImport.update({
   path: '/yc',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAgentJobsRoute = ApiAgentJobsRouteImport.update({
+  id: '/api/agent-jobs',
+  path: '/api/agent-jobs',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/resume': typeof ResumeRoute
   '/saved': typeof SavedRoute
   '/yc': typeof YcRoute
+  '/api/agent-jobs': typeof ApiAgentJobsRoute
   '/api/chat': typeof ApiChatRoute
   '/company/$name': typeof CompanyNameRoute
 }
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/resume': typeof ResumeRoute
   '/saved': typeof SavedRoute
   '/yc': typeof YcRoute
+  '/api/agent-jobs': typeof ApiAgentJobsRoute
   '/api/chat': typeof ApiChatRoute
   '/company/$name': typeof CompanyNameRoute
 }
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/resume': typeof ResumeRoute
   '/saved': typeof SavedRoute
   '/yc': typeof YcRoute
+  '/api/agent-jobs': typeof ApiAgentJobsRoute
   '/api/chat': typeof ApiChatRoute
   '/company/$name': typeof CompanyNameRoute
 }
@@ -139,6 +148,7 @@ export interface FileRouteTypes {
     | '/resume'
     | '/saved'
     | '/yc'
+    | '/api/agent-jobs'
     | '/api/chat'
     | '/company/$name'
   fileRoutesByTo: FileRoutesByTo
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/resume'
     | '/saved'
     | '/yc'
+    | '/api/agent-jobs'
     | '/api/chat'
     | '/company/$name'
   id:
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '/resume'
     | '/saved'
     | '/yc'
+    | '/api/agent-jobs'
     | '/api/chat'
     | '/company/$name'
   fileRoutesById: FileRoutesById
@@ -182,6 +194,7 @@ export interface RootRouteChildren {
   ResumeRoute: typeof ResumeRoute
   SavedRoute: typeof SavedRoute
   YcRoute: typeof YcRoute
+  ApiAgentJobsRoute: typeof ApiAgentJobsRoute
   ApiChatRoute: typeof ApiChatRoute
   CompanyNameRoute: typeof CompanyNameRoute
 }
@@ -258,6 +271,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof YcRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/agent-jobs': {
+      id: '/api/agent-jobs'
+      path: '/api/agent-jobs'
+      fullPath: '/api/agent-jobs'
+      preLoaderRoute: typeof ApiAgentJobsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/chat': {
       id: '/api/chat'
       path: '/api/chat'
@@ -286,6 +306,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResumeRoute: ResumeRoute,
   SavedRoute: SavedRoute,
   YcRoute: YcRoute,
+  ApiAgentJobsRoute: ApiAgentJobsRoute,
   ApiChatRoute: ApiChatRoute,
   CompanyNameRoute: CompanyNameRoute,
 }
