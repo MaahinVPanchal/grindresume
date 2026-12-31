@@ -138,3 +138,10 @@ fake key; external bridge and public data are genuine. Local real BYOK browser
 model remains unverified end-to-end: WSL failed to restart with E_ACCESSDENIED
 on old disk after idle. Do not unregister, format, or change ownership without
 explicit permission. No external paid inference, real application, or public deploy.
+
+## Captured test evidence
+
+See [Interoperability evidence and WSL handoff](docs/evidence/README.md) for precise request envelopes, real HTTP responses, verification status, reproducible commands and the exact WSL disk-attachment error. Screenshots:
+
+- [Actual A2A registry and Farro diagnostic screenshot](docs/evidence/GrinderResume_Real_A2A_Test.png)
+- [Actual browser TNJobs consent and remote read screenshot (scripted model)](docs/evidence/GrinderResume_TNJobs_Browser.png)

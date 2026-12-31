@@ -1,0 +1,119 @@
+# Interoperability test evidence — 31 December 2026
+
+This is the actual hackathon branch, not the production site. The PNGs contain no keys, résumés or personal data. Screenshots are labeled by what was verified.
+
+## Reproduce locally
+
+From the isolated open-agentic-web worktree, run two terminals:
+
+~~~powershell
+node agentic-web/tools/serve_site.mjs agentic-web/career --port 8080 --open-as 127.0.0.1
+node agentic-web/tools/serve_site.mjs agentic-web/cedar --port 8081 --open-as localhost
+~~~
+
+Open http://127.0.0.1:8080/ and http://localhost:8081/. Clone the official Cognizant agentic-web reference separately and check out commit 9211d76cf2d532b027127bc1aca3ef78b112964b. Substitute its folder in the commands below.
+
+~~~powershell
+node --test "agentic-web/tests/*.test.mjs"
+node C:\path\to\agentic-web-reference\skills\agentify-website\scripts\build_network.mjs agentic-web/career/career_network.hocon --manifest agentic-web/career/agent-manifest.json --check
+node C:\path\to\agentic-web-reference\skills\agentify-website\scripts\check_partner.mjs https://pay.tnjobs.site/tnjobs_pay --origin http://127.0.0.1:8080
+pwsh -NoProfile -File agentic-web/tools/check_public_a2a.ps1
+node agentic-web/tools/check_tnjobs_external.mjs C:\path\to\agentic-web-reference
+~~~
+
+Six local fixture tests, generated network validation and official partner check passed. The external diagnostics are bounded, read-only and use fixed public endpoints.
+
+## 1. Real external A2A — directory and independent job agent
+
+A2A is a message-exchange protocol, distinct from the linked network in a caller's browser. We fetched the publisher's Agent Card at https://a2acards.com/.well-known/agent-card.json and verified JSONRPC 1.0, the public discovery skill and no required authentication. We sent a genuine HTTPS POST to https://a2acards.com/a2a/v1 with Content-Type: application/json and A2A-Version: 1.0, without an Authorization header. The actual request used a generated UUID. Representative body:
+
+~~~json
+{"jsonrpc":"2.0","id":1,"method":"SendMessage","params":{"message":{"messageId":"<generated UUID>","role":"ROLE_USER","parts":[{"data":{"skill":"discover-agent-cards","query":"jobs","binding":"JSONRPC","v1Valid":true,"reachable":true,"limit":5},"mediaType":"application/json"}]}}}
+~~~
+
+**Actual result: HTTP 200, 55 matching cards.** First five: Aback Jobs, AITraining.jobs, CareJobs.Now, CDLJobs.Now, and Farro Jobs. Registry reachability reflects its last crawl; it is not an independent live verification of every agent.
+
+Then we fetched Farro's own Agent Card at https://api.farro.im/.well-known/agent-card.json, verified JSONRPC 1.0, public search_jobs and no required security schemes, and sent a real read-only POST to https://api.farro.im/a2a with identical headers and no key. Actual request shape:
+
+~~~json
+{"jsonrpc":"2.0","id":4,"method":"SendMessage","params":{"message":{"messageId":"<generated UUID>","role":"ROLE_USER","parts":[{"data":{"skill":"search_jobs","arguments":{"q":"research intern","limit":3}},"mediaType":"application/json"}]}}}
+~~~
+
+**Actual result: HTTP 200, three Samsung Research America internship listings** in Mountain View.
+
+| Title returned | Posted | Returned employer link |
+|---|---|---|
+| 2027 Summer Intern, Security Research Engineer (KNOX) | 23 Dec | [Greenhouse 8993554002](https://job-boards.greenhouse.io/samsungresearchamericainternship/jobs/8993554002?utm_source=farro-a2a) |
+| 2027 Summer Intern, Agentic Browser Research Engineer | 23 Dec | [Greenhouse 8994178002](https://job-boards.greenhouse.io/samsungresearchamericainternship/jobs/8994178002?utm_source=farro-a2a) |
+| 2027 Summer Intern, SoC Modeling | 22 Dec | [Greenhouse 8989888002](https://job-boards.greenhouse.io/samsungresearchamericainternship/jobs/8989888002?utm_source=farro-a2a) |
+
+An earlier plain text part treated the literal JSON as a search term and returned zero. Correcting it to a structured data part solved this; another machine learning / remote search returned three senior roles. All are operator-reported results, not independent verification of current availability or applicant eligibility.
+
+![Diagnostic screenshot of the actual A2A registry and Farro replies](GrinderResume_Real_A2A_Test.png)
+
+*Browser-rendered diagnostic view of actual captured response excerpts, not the external websites' own UI.*
+
+## 2. Genuine Cognizant external bridge, scripted model
+
+The official check_partner script verified https://pay.tnjobs.site/tnjobs_pay from caller origin http://127.0.0.1:8080. Its public manifest, network JSON, link data, bridge HTML and action module returned HTTP 200. TNJobs advertises two read-only actions: salary_for_work and open_jobs. We added this exact peer origin, network URL and explicit public-data-only handoff instructions. Deadline Desk's discovery also passed but was not linked due to additional own-origin MCP calls.
+
+The isolated Edge test used the official scripted model harness, never a real model provider:
+
+1. The model script requested TNJobs Pay for three public Chennai data-entry jobs.
+2. One actual consent card opened in the browser, which the harness answered Allow.
+3. The browser loaded the genuine independent partner network and bridge.
+4. The partner executed website_open_jobs with work=data_entry, place=Chennai, limit=3. Its own /data/jobs request returned HTTP 200.
+5. The grounded tool result returned status succeeded. No fake key or Authorization header reached the remote origin.
+
+Actual listing records: [Typist, Ultimate Construction Solutions](https://tnjobs.site/job/413505-typist-at-ultimate-construction-solutions-in-chennai), [Typist, K.K. Biotec Lab Service Llp](https://tnjobs.site/job/410177-typist-at-k-k-biotec-lab-service-llp-in-chennai), and [Computer Operator, Sri Vyshnavi Enterprises](https://tnjobs.site/job/410118-computer-operator-at-sri-vyshnavi-enterprises-in-chennai). These were generic scoped demonstration results, not recommended jobs for anyone.
+
+![Actual live TNJobs bridge browser screenshot](GrinderResume_TNJobs_Browser.png)
+
+*Actual isolated browser after the consented external exchange; model reply was scripted and summarized the real remote result. The remote data call is real; model reasoning is not.*
+
+## 3. BYOK verification matrix
+
+| Test | Verified status |
+|---|---|
+| Actual local Ollama Qwen3 4B model tool call | PASS, lookup_roles with region Boston |
+| Actual local Otari to Ollama tool call | PASS, model alibaba/qwen3-4b returned exact tool and arguments |
+| Windows local health and CORS | PASS while WSL was running, exact origin preflight 200 |
+| Browser Stage 1 scripted checker | PASS including local shared shortlist, confirmation decline and peer consent decline |
+| Genuine browser BYOK multi-hop | NOT PASS. Two real local model POSTs; upstream 90-second turn deadline expired before peer consent on CPU-only Qwen3 |
+| TNJobs browser external bridge | PASS, scripted model with genuine remote public data |
+| External A2A HTTP exchange | PASS independently of BYOK and browser bridge |
+
+## 4. Exact WSL failure, cause and safe handoff
+
+Ubuntu had previously been recovered by an elevated import-in-place of the old WSL disk. The distro was already registered and stopped, version 2. No disk was overwritten, formatted, copied, or unregistered. To resume BYOK, the exact first Linux launch attempt in the Windows diagnostic sequence was:
+
+~~~powershell
+wsl -d Ubuntu -- /snap/bin/ollama list
+~~~
+
+This would list the local models. WSL must attach the existing VHDX before Ollama can start. The approved host-scope command failed at that disk-mount step. The full error displayed (UTF-16 terminal null characters normalized):
+
+~~~text
+Failed to attach disk '\\?\D:\WSL\Ubuntu\ext4.vhdx' to WSL2: Access is denied.
+Error code: Wsl/Service/CreateInstance/MountDisk/HCS/E_ACCESSDENIED
+If this error was unexpected, please consider searching for existing or filing a new issue at https://github.com/microsoft/WSL/issues.
+~~~
+
+The cause Windows reported is permission denial attaching the recovered disk, not an Otari or model configuration failure. Earlier inspection showed the old VHDX owner SID differs from the current Windows account; this is consistent with a permissions issue, but does not establish the specific HCS/ACL root cause. A new import is not needed because Ubuntu is already registered. Never unregister it (that deletes distro data), format, overwrite or reset ownership. Do not change permissions broadly.
+
+When the owner is ready, try these read-only diagnostics from the existing Administrator PowerShell. These were suggested for handoff, not executed in the latest test:
+
+~~~powershell
+wsl --list --verbose
+wsl --status
+wsl -d Ubuntu -- /snap/bin/ollama list
+~~~
+
+If Ubuntu boots, keep the terminal alive and start only the scoped Otari gateway according to [the project README](../../README.md). If the exact error remains, preserve the original disk and review its specific access permissions with the owner before any recovery. No ACL or ownership change was attempted in this test.
+
+Only after the local gateway is healthy, run:
+~~~powershell
+node agentic-web/tools/check_peer_local_model.mjs C:\path\to\agentic-web-reference
+~~~
+
+The inference key is kept outside Git in the owner's root-only private WSL environment file. Do not print or paste it into chat or use the master key in the browser. No public deployment or paid inference was performed.
