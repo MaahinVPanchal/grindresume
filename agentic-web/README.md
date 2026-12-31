@@ -36,3 +36,20 @@ Publish career and cedar directories independently on HTTPS with CORS for public
 No real job discovery, Gmail, background schedule, autonomous application or email, NANDA Index registration, full internet search or production use. Browser agents coordinate per request; durable independent workers and real mail consent are future scope. Fictional site data is not a claim of real hiring. Runtime is unchanged upstream; consent cards show short request previews, so instructions restrict requests to geographic/role categories; no personal data is accepted by the peer's bridge. The runtime's same-page prompts are not a hard guarantee against model prompt injection, so all operations are read-only public fixtures. The separate inbox fixture is a read-only independent tool, not a hosted background agent.
 
 
+
+## Optional positive-consent browser integration test
+With both local servers already running, pass the pinned upstream reference checkout to this helper:
+
+~~~powershell
+node agentic-web/tools/check_peer_browser.mjs C:\path\to\agentic-web-reference
+~~~
+
+An optional third command argument is the Chromium/Edge executable path (defaults to the typical Windows Edge location). The test requires ports 8791 and 9228 for a loopback-only fake router and isolated headless browser. It chooses a model ID offered by that fake router, not a real provider. The upstream browser harness blocks non-loopback traffic. Verified: one consent card, successful peer read via bridge, both synthetic Cedar role IDs reached the scripted model, no client key reached the peer. This is not proof of real LLM reasoning. Use the conformance checker above for the separately verified decline path.
+
+## Verified local results
+- Both network builds and generated-file checks passed.
+- Four fixture/action unit tests passed.
+- Official Stage 1 scripted-only browser conformance passed (HTTP is local-only; live model check skipped).
+- Official check_partner passed for Cedar from the career origin.
+- Positive consent browser test passed, including grounded fixture evidence and no key leak.
+- Real provider inference, public HTTPS hosting, live mail/jobs, and ongoing scheduler are not implemented/verified.
