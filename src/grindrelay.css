@@ -212,3 +212,82 @@
 .grindrelay-stage .agent-workspace-route #agent-app{--ns-primary:#253d36;--ns-accent:#253d36;--ns-fg:#222927;--ns-border:#dedfd7;--ns-panelbg:#f8f9f4;--ns-msgbg:#edf0e7;--ns-muted:#59625d}
 @media(max-width:950px){.grindrelay-stage .relay-controls{position:static}.grindrelay-stage .relay-desk{grid-template-columns:minmax(0,1fr)}.grindrelay-stage .relay-hero{grid-template-columns:1fr}.grindrelay-stage .relay-hero-side{display:none}}
 @media(max-width:760px){.grindrelay-stage .relay-hero{padding:1rem}.grindrelay-stage .relay-hero h1{font-size:2.45rem}.grindrelay-stage .relay-hero-copy>p:nth-of-type(2){font-size:.86rem}.grindrelay-stage .relay-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}.grindrelay-stage .relay-steps li{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;min-width:0;padding:.45rem .3rem}.grindrelay-stage .relay-steps li+li{border-left:1px solid var(--border);border-top:0;padding-left:.45rem}.grindrelay-stage .relay-steps li strong{font-size:.72rem}.grindrelay-stage .relay-steps li small{font-size:.66rem}.grindrelay-stage .relay-query>div:not(.relay-command-head){flex-direction:column}.grindrelay-stage .relay-query>div:not(.relay-command-head)>button{width:100%}.grindrelay-stage .relay-command-head{align-items:flex-start}.grindrelay-stage .relay-live-tag{white-space:normal}.grindrelay-stage .relay-query select{width:100%;margin-left:0}.grindrelay-stage .relay-query>label:first-of-type{display:flex}}
+
+/* Swiss-inspired editorial identity: paper, ink, rules and original network art.
+   All selectors are scoped to the isolated challenge build. */
+.grindrelay-stage{
+ --background:#f7f5ec;--foreground:#161b15;--card:#fffdf5;--card-foreground:#161b15;
+ --primary:#cde668;--primary-foreground:#172015;--muted:#edece1;--muted-foreground:#535b4e;
+ --secondary:#e0e7cc;--secondary-foreground:#263828;--accent:#e0edb2;--accent-foreground:#233825;
+ --destructive:#a52420;--border:#c6c9b9;--input:#c6c9b9;--ring:#475a35;--glass:#fffdf5;--glass-strong:#f5f4e9;
+ background:#f7f5ec;
+}
+.grindrelay-stage>header{background:#f7f5ec;border-bottom:1px solid #a9ae9d;box-shadow:none}
+.grindrelay-stage>header nav a{border-radius:0;padding:.65rem .9rem}
+.grindrelay-stage>header nav a[data-status="active"]{box-shadow:none;border-bottom:2px solid #26382a;background:#e2edb2}
+.grindrelay-stage>header a>span.bg-primary{background:#26382a;color:#e5ecbc;border-radius:.2rem}
+.grindrelay-stage .relay-challenge{margin-top:.9rem;padding:.2rem 0;border:0;color:#535b4e}
+.grindrelay-stage .relay-challenge img{border-radius:0}
+.grindrelay-stage .relay-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,.88fr);gap:1.7rem;padding:1.35rem 0 1.2rem;border:0;border-top:1px solid #6e7865;border-bottom:1px solid #6e7865;border-radius:0;background:none;color:#181e18;box-shadow:none}
+.grindrelay-stage .relay-hero-copy>p:first-child{color:#354b33;font-size:.68rem;letter-spacing:.09em}
+.grindrelay-stage .relay-hero h1{font-size:clamp(3.2rem,6.4vw,6.3rem);font-weight:730;letter-spacing:-.085em;line-height:.9;color:#1a211a;margin:.8rem 0 .85rem}
+.grindrelay-stage .relay-title-period{color:#59733f}
+.grindrelay-stage .relay-hero-copy>p:nth-of-type(2){font-size:1rem;color:#3f4e3e;margin-top:.9rem;max-width:32ch;line-height:1.4}
+.grindrelay-stage .relay-hero-copy>div{margin-top:1.2rem;gap:.45rem}
+.grindrelay-stage .relay-hero a.bg-primary{background:#cde668;color:#181e18;border:1px solid #26382a;border-radius:.2rem;padding:.7rem .9rem}
+.grindrelay-stage .relay-hero a.glass{background:transparent;color:#253a28;border:1px solid #adb4a0;border-radius:.2rem;padding:.7rem .85rem}
+.grindrelay-stage .relay-hero a.glass:hover{background:#e9edd4}
+.grindrelay-stage .relay-hero-side{display:flex;justify-content:space-between;padding:0 0 0 1.3rem;gap:.55rem;border-left:1px solid #aab29e;color:#243a29;align-self:stretch}
+.grindrelay-stage .relay-art-meta,.grindrelay-stage .relay-art-caption{display:flex;justify-content:space-between;width:100%;gap:.8rem;align-items:center;font-size:.66rem;letter-spacing:.05em;font-weight:600}
+.grindrelay-stage .relay-art-meta{border-bottom:1px solid #aab29e;padding-bottom:.5rem}
+.grindrelay-stage .relay-orbit-art{width:100%;min-width:0;background:#efeee3;border:1px solid #d2d6c4;flex:1;display:flex;align-items:center}
+.grindrelay-stage .relay-orbit-art svg{width:100%;height:auto;display:block}
+.grindrelay-stage .relay-art-caption{border-top:1px solid #aab29e;padding-top:.5rem;letter-spacing:0;font-weight:400}
+.grindrelay-stage .relay-art-caption b{font-weight:700;color:#243a29;font-size:.82rem}
+.grindrelay-stage .relay-art-caption>span:last-child{text-align:right;color:#626c5d;max-width:16ch;font-size:.62rem}
+.grindrelay-stage .relay-search{background:transparent;border:0;border-radius:0;border-bottom:1px solid #aab29e;padding:1rem 0 1.35rem;box-shadow:none}
+.grindrelay-stage .relay-search>h2{font-size:2.05rem;letter-spacing:-.055em}
+.grindrelay-stage .relay-eyebrow{color:#3b5535}
+.grindrelay-stage .relay-search>p{font-size:.88rem}
+.grindrelay-stage .relay-steps{border-color:#aab29e}
+.grindrelay-stage .relay-steps li+li{border-color:#aab29e}
+.grindrelay-stage .relay-steps li span{background:#dce9b2;color:#283b25;border:1px solid #a5b47f}
+.grindrelay-stage .relay-desk{grid-template-columns:minmax(310px,.82fr) minmax(0,1.48fr);gap:1.4rem;align-items:start}
+.grindrelay-stage .relay-controls{position:sticky;top:4.6rem;border-right:1px solid #aab29e;padding-right:1.3rem}
+.grindrelay-stage .relay-goal,.grindrelay-stage .relay-query,.grindrelay-stage .relay-results-empty,.grindrelay-stage .relay-job,.grindrelay-stage .relay-receipt{border-radius:.35rem;border-color:#bfc6b3;box-shadow:none}
+.grindrelay-stage .relay-goal{background:#efeee3;padding:1rem}
+.grindrelay-stage .relay-goal input,.grindrelay-stage .relay-goal select{border-radius:.25rem;border-color:#bec4b2;background:#fffdf5}
+.grindrelay-stage .relay-goal input:focus,.grindrelay-stage .relay-goal select:focus{outline:2px solid #527043}
+.grindrelay-stage .relay-goal button.bg-primary,.grindrelay-stage .relay-resume button.bg-primary,.grindrelay-stage .relay-query button.bg-primary,.grindrelay-stage .relay-job a.bg-primary{background:#cde668;color:#172015;border:1px solid #54664a;border-radius:.25rem;font-weight:700}
+.grindrelay-stage .relay-query button:disabled{background:#d9ddca;color:#596452;opacity:1;border:1px solid #b7bea9}
+.grindrelay-stage .relay-resume{border-radius:.25rem;background:#f9f8ef;border-color:#9ea993}
+.grindrelay-stage .relay-resume>label{border-radius:.2rem;background:#e3ebd3;border-color:#a6b299}
+.grindrelay-stage .relay-query{background:#efeee3;border-color:#bfc6b3}
+.grindrelay-stage .relay-command-head{flex-direction:row!important;text-align:left;align-items:center}
+.grindrelay-stage .relay-live-tag{border-radius:.2rem;background:#e0e9cc;border-color:#b8c6a5;color:#34452d}
+.grindrelay-stage .relay-query select,.grindrelay-stage .relay-query>div>label{border-radius:.25rem;background:#fffdf5;border-color:#bfc6b3}
+.grindrelay-stage .relay-consent{border-radius:.25rem;background:#e6ebd9;border-color:#c7d0bd;color:#3b4935}
+.grindrelay-stage .relay-results-empty{background:#fffdf5}
+.grindrelay-stage .relay-wait{border-radius:.25rem;border-color:#bac2af;color:#485341}
+.grindrelay-stage .relay-empty-art{background:repeating-radial-gradient(circle,transparent 0 16px,#d7dec9 17px 18px,transparent 19px 24px)}
+.grindrelay-stage .relay-empty-orbit{border-radius:50%;background:#dce8b0;color:#3b5734;border:1px solid #98a77d}
+.grindrelay-stage .relay-empty-icon{border-radius:.2rem;background:#d5a945;color:#2c392a;border-color:#b2954a}
+.grindrelay-stage .relay-empty-note{background:#e9eddc;border-radius:.25rem;border-color:#ccd6bf;color:#46563e}
+.grindrelay-stage .relay-results-empty[data-agent-busy="true"] .relay-empty-orbit{animation:relay-breathe 1.6s ease-in-out infinite}
+@keyframes relay-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+@media(prefers-reduced-motion:reduce){.grindrelay-stage .relay-results-empty[data-agent-busy="true"] .relay-empty-orbit{animation:none}}
+.grindrelay-stage .relay-receipt{background:#e4edd0;border-color:#aebe98}
+.grindrelay-stage .relay-job{background:#fffdf5}
+.grindrelay-stage .relay-job h4{color:#213a2a}
+.grindrelay-stage .relay-fit{background:#eeeee4;border-color:#d3d9c8;border-radius:.25rem}
+.grindrelay-stage .relay-employer-hero{border-radius:.35rem;background:#e7ebd2;border-color:#aeb99a}
+.grindrelay-stage .relay-employer-hero h1{font-size:clamp(2.5rem,6vw,5rem);letter-spacing:-.07em}
+.grindrelay-stage .relay-employer-tabs{border-radius:.25rem;background:#e9ecd8;border-color:#b8c2a8}
+.grindrelay-stage .relay-employer-tabs button{border-radius:.25rem}
+.grindrelay-stage .relay-employer-guide>article,.grindrelay-stage .relay-byok-guide>article{border-radius:.35rem;border-color:#bfc6b3}
+.grindrelay-stage .agent-workspace-route #agent-app{--ns-primary:#455f36;--ns-accent:#455f36;--ns-fg:#161b15;--ns-border:#c6c9b9;--ns-panelbg:#f5f4e9;--ns-msgbg:#e5ebd1;--ns-muted:#535b4e}
+.grindrelay-stage input[type=checkbox]{accent-color:#455f36}
+@media(max-width:950px){.grindrelay-stage .relay-hero{grid-template-columns:minmax(0,1fr) minmax(240px,.7fr);gap:1rem}.grindrelay-stage .relay-hero-side{display:flex;padding-left:.8rem}.grindrelay-stage .relay-desk{grid-template-columns:minmax(0,1fr);gap:1rem}.grindrelay-stage .relay-controls{position:static;border-right:0;padding-right:0}}
+@media(max-width:760px){.grindrelay-stage .relay-hero{grid-template-columns:1fr;padding:.8rem 0 1rem;gap:.9rem}.grindrelay-stage .relay-hero h1{font-size:3.8rem;line-height:.92;margin:.5rem 0}.grindrelay-stage .relay-hero-copy>p:nth-of-type(2){font-size:.89rem;margin-top:.65rem}.grindrelay-stage .relay-hero-copy>div{gap:.35rem;margin-top:.8rem}.grindrelay-stage .relay-hero a.bg-primary,.grindrelay-stage .relay-hero a.glass{padding:.5rem .65rem;font-size:.77rem}.grindrelay-stage .relay-hero-side{border-left:0;border-top:1px solid #aab29e;padding:.6rem 0 0;gap:.35rem}.grindrelay-stage .relay-orbit-art svg{max-height:180px}.grindrelay-stage .relay-art-caption{font-size:.62rem}.grindrelay-stage .relay-art-meta{font-size:.6rem}.grindrelay-stage .relay-search{padding:.7rem 0 1rem}.grindrelay-stage .relay-search>h2{font-size:1.7rem}.grindrelay-stage .relay-command-head{align-items:flex-start}.grindrelay-stage .relay-live-tag{white-space:normal}.grindrelay-stage .relay-query>div:not(.relay-command-head){flex-direction:column}.grindrelay-stage .relay-query>div:not(.relay-command-head)>button{width:100%}}
+
+.grindrelay-stage .relay-hero > div:first-child > p:first-child{color:#354b33}
