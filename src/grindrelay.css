@@ -60,3 +60,11 @@
 .grindrelay-stage .agent-workspace-route #agent-app{--ns-font:"Figtree",system-ui,sans-serif;--ns-bg:#fff;--ns-fg:#14253c;--ns-primary:#126d63;--ns-accent:#126d63;--ns-border:#dce5ed;--ns-panelbg:#f7fafb;--ns-msgbg:#eaf2f4;--ns-muted:#526378}
 .grindrelay-stage .agent-workspace-route #agent-app .ns-chat{border-radius:14px;overflow:hidden}
 @media (max-width:760px){.grindrelay-stage .relay-hero{grid-template-columns:1fr;padding:1.35rem;gap:1.15rem}.grindrelay-stage .relay-flow{display:none}.grindrelay-stage .relay-search{padding:1rem}.grindrelay-stage .relay-query{padding:.75rem}.grindrelay-stage .relay-query button{width:100%;min-height:44px}.grindrelay-stage .relay-challenge{gap:.45rem}.grindrelay-stage .relay-challenge img{flex-shrink:0}.grindrelay-stage > header nav a{font-size:.87rem;padding:.45rem .7rem}.grindrelay-stage .relay-employer-hero{padding:1.15rem}}
+
+.grindrelay-stage .relay-goal{background:#edf5f5;border-color:#d0e4e2}
+.grindrelay-stage .relay-goal input,.grindrelay-stage .relay-goal select{background:#fff;min-height:42px}
+.grindrelay-stage .relay-goal button:disabled{opacity:.55}
+.grindrelay-stage .relay-fit{background:#f2f6f9;line-height:1.55;border:1px solid #e0e9ee}
+.grindrelay-stage .relay-fit p:first-child{color:#126d63}
+.grindrelay-stage .relay-byok-guide>article{background:#f6f9fb;border-color:#dce5ed}
+.grindrelay-stage .relay-employer-guide>article{border-top:3px solid #8bbdb4}
