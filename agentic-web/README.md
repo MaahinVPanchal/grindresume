@@ -145,3 +145,4 @@ See [Interoperability evidence and WSL handoff](docs/evidence/README.md) for pre
 
 - [Actual A2A registry and Farro diagnostic screenshot](docs/evidence/GrinderResume_Real_A2A_Test.png)
 - [Actual browser TNJobs consent and remote read screenshot (scripted model)](docs/evidence/GrinderResume_TNJobs_Browser.png)
+- [Actual real BYOK browser retest timeout screenshot (gateway connected, no completed tool)](docs/evidence/GrinderResume_Real_BYOK_Browser.png)

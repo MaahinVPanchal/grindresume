@@ -117,3 +117,30 @@ node agentic-web/tools/check_peer_local_model.mjs C:\path\to\agentic-web-referen
 ~~~
 
 The inference key is kept outside Git in the owner's root-only private WSL environment file. Do not print or paste it into chat or use the master key in the browser. No public deployment or paid inference was performed.
+
+
+## 6. BYOK retest after Ubuntu recovery (31 December, evening)
+
+Ubuntu boot succeeded again; Qwen3 4B was listed and Otari restarted. Windows
+gateway health and both local manifests returned HTTP 200. The browser was
+configured with the genuine local inference key and model alibaba/qwen3-4b.
+The narrower query requested only website_get_career_state and the fictional
+candidate degree, with /no_think. No external agent was requested.
+
+~~~powershell
+node agentic-web/tools/check_local_browser_read.mjs C:\path\to\agentic-web-reference
+~~~
+
+**Real browser result: timeout, not pass.** Trace recorded local model
+alibaba/qwen3-4b, router 127.0.0.1:8000, two actual chat/completions HTTP 200
+requests and no completed site tool result. The runtime gave its fixed
+90-second deadline error. Ollama reported Qwen3 4B at 100% CPU, context 4096.
+Even this narrowed test did not finish within the existing runtime limit.
+No change was made to the official runtime deadline or system/GPU setup.
+The earlier direct local model tool call and scripted external tests remain
+valid separate results; the real model-driven browser action/peer remains pending.
+
+![Actual real BYOK browser timeout receipt; local key hidden](GrinderResume_Real_BYOK_Browser.png)
+
+*Actual browser screenshot, including the observed timeout. It is not a pass
+or a failure of public A2A itself.*
