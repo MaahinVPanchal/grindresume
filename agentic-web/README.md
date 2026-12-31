@@ -147,3 +147,6 @@ See [Interoperability evidence and WSL handoff](docs/evidence/README.md) for pre
 - [Actual browser TNJobs consent and remote read screenshot (scripted model)](docs/evidence/GrinderResume_TNJobs_Browser.png)
 - [Actual real BYOK browser retest timeout screenshot (gateway connected, no completed tool)](docs/evidence/GrinderResume_Real_BYOK_Browser.png)
 - [Actual successful Qwen3 0.6B real BYOK browser grounded read](docs/evidence/GrinderResume_Real_BYOK_06B_Retry.png) (one bounded exact-schema retry; external real-model peer attempt stopped)
+
+## Optional Nebius cloud test (credential handoff only)
+See [private Nebius handoff](local-otari/NEBIUS_HANDOFF.md). Existing local Otari/Ollama remains unchanged; no cloud key or paid requests in the repository.
