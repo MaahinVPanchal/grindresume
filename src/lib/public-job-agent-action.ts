@@ -1,6 +1,6 @@
 import { z } from "zod";
 const keywords=z.string().trim().min(2).max(80).regex(/^[\p{L}\p{N} .+#&(),/-]+$/u).refine(q=>!/(https?:|www\.|\d{7,}|\b(?:email|phone|password|resume|résumé|cv|address)\b)/i.test(q));
-const resultSchema=z.object({query:z.string(),discoveryMode:z.enum(["live-registry","reviewed-peer-fallback","direct-user-selected"]),linkKind:z.enum(["employer","provider"]),selected:z.object({name:z.string(),card:z.string(),endpoint:z.string(),protocol:z.string()}),jobs:z.array(z.object({title:z.string(),company:z.string(),location:z.string(),postedAt:z.string(),applyUrl:z.string().url()})).max(5),receipts:z.array(z.object({operation:z.string(),target:z.string(),httpStatus:z.number(),elapsedMs:z.number(),messageId:z.string().optional(),responseId:z.string().optional()})).max(4),fetchedAt:z.string()});
+const resultSchema=z.object({query:z.string(),discoveryMode:z.enum(["live-registry","reviewed-peer-fallback","direct-user-selected"]),linkKind:z.enum(["employer","provider"]),selected:z.object({name:z.string(),card:z.string(),endpoint:z.string(),protocol:z.string()}),jobs:z.array(z.object({title:z.string(),company:z.string(),location:z.string(),postedAt:z.string(),applyUrl:z.string().url(),description:z.string().optional()})).max(20),receipts:z.array(z.object({operation:z.string(),target:z.string(),httpStatus:z.number(),elapsedMs:z.number(),messageId:z.string().optional(),responseId:z.string().optional()})).max(4),fetchedAt:z.string()});
 /** Read-only partner lookup. The visitor must approve the exact public keywords
  * before they leave the site; no applicant profile or model credential is sent.
  */
@@ -15,7 +15,7 @@ export const publicJobAgentAction={
    const r=await fetch("/api/agent-jobs",{method:"POST",credentials:"omit",referrerPolicy:"no-referrer",headers:{"Content-Type":"application/json"},body:JSON.stringify({query:q,provider})});
    if(!r.ok)throw Error("Unavailable");
    const result=resultSchema.parse(await r.json());
-   return {ok:true,source:result.selected,discoveryMode:result.discoveryMode,linkKind:result.linkKind,query:result.query,jobs:result.jobs,receipts:result.receipts,fetchedAt:result.fetchedAt,notice:result.linkKind==="provider"?"Provider-reported listings link to Aback pages, not verified original employer URLs. No application was submitted.":"Provider-reported listings. Verify employer links and eligibility; no application was submitted."};
+   return {ok:true,source:result.selected,discoveryMode:result.discoveryMode,linkKind:result.linkKind,query:result.query,jobs:result.jobs.slice(0,5),retrievedCount:result.jobs.length,receipts:result.receipts,fetchedAt:result.fetchedAt,notice:result.linkKind==="provider"?"Provider-reported listings link to Aback pages, not verified original employer URLs. No application was submitted.":"Provider-reported listings. Verify employer links and eligibility; no application was submitted."};
   }catch{return {ok:false,reason:"Public search unavailable or invalid query. Do not invent jobs.",jobs:[]};}
  }
 } as const;

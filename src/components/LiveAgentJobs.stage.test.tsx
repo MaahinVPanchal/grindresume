@@ -19,7 +19,6 @@ it("starts with public Aback, requires consent and omits stage saved/legacy acti
 it("keeps career preferences local, resets consent on draft and sends only reviewed keywords",async()=>{
  const fetch=vi.fn(async(_u:string,_opts:RequestInit)=>new Response(JSON.stringify({discoveryMode:"direct-user-selected",discoveredPage:[],selected:{name:"Aback Jobs",protocol:"A2A 0.3",skill:{name:"Search",description:"Read only"},card:"https://abackjobs.com/.well-known/agent-card.json"},jobs:[{title:"AI Research Intern",company:"Example",location:"London",postedAt:"",applyUrl:"https://abackjobs.com/jobs/test"}],receipts:[],fetchedAt:"test",linkKind:"provider"})));
  vi.stubGlobal("fetch",fetch);render(<LiveAgentJobs/>);
- fireEvent.click(screen.getByRole("button",{name:"Add career goal"}));
  fireEvent.change(screen.getByRole("textbox",{name:"Target role"}),{target:{value:"AI research intern"}});
  fireEvent.change(screen.getByRole("textbox",{name:"Preferred location"}),{target:{value:"London"}});
  fireEvent.change(screen.getByRole("textbox",{name:"Skills (local only)"}),{target:{value:"Python, RAG, AI"}});

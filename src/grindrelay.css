@@ -68,3 +68,5 @@
 .grindrelay-stage .relay-fit p:first-child{color:#126d63}
 .grindrelay-stage .relay-byok-guide>article{background:#f6f9fb;border-color:#dce5ed}
 .grindrelay-stage .relay-employer-guide>article{border-top:3px solid #8bbdb4}
+
+.grindrelay-stage .relay-resume{background:#fff;border-color:#c7ddda}.grindrelay-stage .relay-resume input[type=file]:focus-visible+span{outline:2px solid var(--ring)}

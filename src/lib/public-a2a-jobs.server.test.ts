@@ -1,6 +1,6 @@
 // Mocked protocol responses only. No actual network, credentials or applicant data.
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { searchPublicA2AJobs } from "./public-a2a-jobs.server";
+import { readAbackJobDetails, searchPublicA2AJobs } from "./public-a2a-jobs.server";
 const registry="https://a2acards.com";
 const farro="https://api.farro.im";
 const json=(value:unknown)=>new Response(JSON.stringify(value),{status:200});
@@ -46,4 +46,16 @@ describe("explicit Aback provider",()=>{
   expect(r.discoveryMode).toBe("direct-user-selected");expect(r.linkKind).toBe("provider");expect(r.jobs).toHaveLength(1);expect(r.receipts).toHaveLength(2);expect(fn).toHaveBeenCalledTimes(2);
  });
  it("does not automatically invoke Aback after Farro card refusal",async()=>{const fn=fake({failPeer:true});await expect(searchPublicA2AJobs("research intern","farro")).rejects.toMatchObject({phase:"farro-card",upstreamStatus:403});expect(fn).toHaveBeenCalledTimes(3);expect(fn.mock.calls.every(c=>!String(c[0]).includes("abackjobs.com"))).toBe(true);});
+});
+
+describe("separate provider REST details",()=>{
+ it("uses only fixed public ID, no credentials and source data returned",async()=>{
+  const fn=vi.fn(async(url:string,init?:RequestInit)=>{
+   expect(url).toBe("https://abackjobs.com/api/v1/jobs/example123");expect(init?.credentials).toBe("omit");
+   expect(init?.method).toBeUndefined();expect(init?.body).toBeUndefined();
+   return json({id:"example123",title:"Test listing",company:"Example",url:"https://abackjobs.com/jobs/example123",level:"Internship",experience_years:null,skills:["Python"],description:"Synthetic provider detail text",status:"open"});
+  });vi.stubGlobal("fetch",fn);
+  const d=await readAbackJobDetails("example123");expect(d.receipt.operation).toBe("Public provider detail (REST)");expect(d.skills).toEqual(["Python"]);expect(d.experience).toBeNull();expect(fn).toHaveBeenCalledTimes(1);
+ });
+ it("rejects arbitrary URL or path before contacting provider",async()=>{const fn=vi.fn();vi.stubGlobal("fetch",fn);await expect(readAbackJobDetails("https://example.com")).rejects.toThrow();expect(fn).not.toHaveBeenCalled();});
 });

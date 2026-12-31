@@ -11,7 +11,7 @@ import { pageHead } from '@/lib/seo';
 export const Route = createFileRoute('/saved')({
   head: () =>
     pageHead({
-      title: 'Saved Roles — GrinderResume',
+      title: challengeStage?'GrindRelay Account':'Saved Roles — GrinderResume',
       description: challengeStage?'Separate GrindRelay challenge account for employer applications.':'Keep selected company roles and your application progress privately in GrinderResume.',
       path: '/saved',
     }),
@@ -20,7 +20,7 @@ export const Route = createFileRoute('/saved')({
 function StageAccountPage(){
  const [ready,setReady]=useState(false),[signedIn,setSignedIn]=useState(false);
  useEffect(()=>{let active=true;supabase.auth.getSession().then(({data})=>{if(active){setSignedIn(!!data.session);setReady(true)}}).catch(()=>{if(active){setSignedIn(false);setReady(true)}});const listener=supabase.auth.onAuthStateChange((_e,session)=>{if(active){setSignedIn(!!session);setReady(true)}});return()=>{active=false;listener.data.subscription.unsubscribe()}},[]);
- return <Shell><div className="py-8"><h1 className="font-display text-5xl">Your GrindRelay account</h1><p className="mt-3 text-sm text-muted-foreground">Sign in only for opt-in employer publishing and private application review. Public job search stays open to guests.</p></div>{!ready?<p>Checking account session...</p>:!signedIn?<StageAuthPanel/>:<section className="rounded-xl glass p-5"><h2 className="font-semibold">Signed in</h2><p className="mt-2 text-sm">You can access the employer and applicant workspace.</p><Link to="/grindup" className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-primary-foreground">Employer Applications</Link><Button className="ml-3 underline" onClick={()=>supabase.auth.signOut()}>Sign out</Button></section>}</Shell>;
+ return <Shell><div className="py-8"><h1 className="font-display text-5xl">Your GrindRelay account</h1><p className="mt-3 text-sm text-muted-foreground">Sign in only for opt-in employer publishing and private application review. Public job search stays open to guests.</p></div><section className="mb-6 max-w-lg rounded-xl glass p-5"><h2 className="font-display text-2xl">Your Career Profile</h2><p className="mt-2 text-sm text-muted-foreground">Enter a target role, location, skills, and optional local resume in Agent Workspace. The profile is independent of your sign-in account and clears when you leave or reload the workspace. Nothing is stored on the server.</p><Link to="/agent-workspace" hash="career-profile" className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-primary-foreground">Open Your Career Profile</Link></section>{!ready?<p>Checking account session...</p>:!signedIn?<StageAuthPanel/>:<section className="rounded-xl glass p-5"><h2 className="font-semibold">Signed in</h2><p className="mt-2 text-sm">You can access the employer and applicant workspace.</p><Link to="/grindup" className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-primary-foreground">Employer Applications</Link><Button className="ml-3 underline" onClick={()=>supabase.auth.signOut()}>Sign out</Button></section>}</Shell>;
 }
 function SavedPage(){
   const [rows,setRows]=useState<{id:string;company:string;title:string;url:string;status:string}[]>([]);const [ready,setReady]=useState(false);const [signedIn,setSignedIn]=useState(false);const [error,setError]=useState('');

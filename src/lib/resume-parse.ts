@@ -44,7 +44,7 @@ export function buildPageText(items: Piece[], pageWidth: number): { text: string
   return { text: ordered.map(s => s.text).join('\n'), twoColumn };
 }
 
-export async function extractResume(file: File, progress: (n: number) => void): Promise<ParsedResume> {
+export async function extractResume(file: File, progress: (n: number) => void, options?:{localOnly?:boolean;maxPages?:number}): Promise<ParsedResume> {
   if (file.size > 20 * 1024 * 1024) throw new Error('Choose a resume smaller than 20 MB.');
   const extension = file.name.split('.').pop()?.toLowerCase();
   if (extension !== 'pdf' && extension !== 'docx') throw new Error('Choose a PDF or DOCX resume.');
@@ -62,10 +62,11 @@ export async function extractResume(file: File, progress: (n: number) => void): 
     const pdf = await import('pdfjs-dist');
     const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
     pdf.GlobalWorkerOptions.workerSrc = worker.default;
-    const task = pdf.getDocument({ data: buffer });
-    const doc = await task.promise;
+    const task = pdf.getDocument({ data: buffer, ...(options?.localOnly?{isEvalSupported:false,useWasm:false,disableFontFace:true,useSystemFonts:false,disableAutoFetch:true,disableStream:true}: {}) });
     try {
-      if (doc.numPages > 50) throw new Error('Please upload a resume with 50 pages or fewer.');
+      const doc = await task.promise;
+      const maxPages=options?.maxPages??50;
+      if (doc.numPages > maxPages) throw new Error('Please choose a shorter resume.');
       pages = doc.numPages;
       for (let n = 1; n <= doc.numPages; n++) {
         const page = await doc.getPage(n);
