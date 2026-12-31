@@ -15,3 +15,4 @@ body>dialog:has(h2) pre{background:#f4eee5;border-radius:10px;padding:14px;font-
 body>dialog:has(h2) button{border:1px solid #4a4138;border-radius:8px;padding:10px 16px;margin:4px 8px 0 0;background:#4a4138;color:white;cursor:pointer}
 body>dialog:has(h2) button:last-child{background:transparent;color:#4a4138}
 .activity-diagnostic [data-ns-slot="header"]::after{content:"Scripted diagnostic - no real model inference";display:block;padding:5px 9px;margin:4px 0 5px;font-size:11px;font-weight:700;color:#725018;background:#fff0d4;border-radius:8px}
+.demo-receipt{border-left:3px solid #6f9276;background:#eaf0e6;padding:10px 12px;border-radius:6px;font:12px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}.demo-receipt[hidden]{display:none}
