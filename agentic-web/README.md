@@ -150,3 +150,81 @@ See [Interoperability evidence and WSL handoff](docs/evidence/README.md) for pre
 
 ## Optional Nebius cloud test (credential handoff only)
 See [private Nebius handoff](local-otari/NEBIUS_HANDOFF.md). Existing local Otari/Ollama remains unchanged; no cloud key or paid requests in the repository.
+
+
+## Verified cloud BYOK via self-hosted Otari (Dec 31, 2026)
+
+The Nebius Token Factory key was stored in a root-only WSL file (mode 0600). A nonbilling
+GET to the official https://api.tokenfactory.nebius.com/v1/models returned 19
+models. Web pricing was checked against the provider's public model catalog:
+https://tokenfactory.nebius.com/api/public/models_info. No credits were topped up.
+
+All three browser trials used the same unmodified visitor prompt:
+"Find three current data-entry job openings in Chennai and show me their original links."
+The assistant model had the real TNJobs peer available as a callable tool, not a
+hardcoded HTTP job-search function. No visitor prompt contained a tool name, code,
+or schema. The unmodified upstream runtime generated the model tool schema and
+would defer peer contact until a consent card is accepted.
+
+| Attempt | Actual provider model | Result | Settled cost per Otari |
+| --- | --- | --- | ---: |
+| 1 | Qwen/Qwen3-30B-A3B-Instruct-2507 | 3 real HTTP200 calls; selected internal opportunity specialist and grounded local fictional search, then fourth request denied by cap. No peer consent/read. | $0.000502 |
+| 2 | Qwen/Qwen3-30B-A3B-Instruct-2507 | 1 real HTTP200 call; named TNJobs but generated a link rather than calling its tool. No consent/read. | $0.000223 |
+| 3 | openai/gpt-oss-120b | 1 real HTTP200 call; correctly identified TNJobs and requested permission in ordinary text rather than creating runtime consent card. Session closed, so no further turn or external read. | $0.000310 |
+
+Total: **5 real calls, 7,324 input and 620 output tokens, USD $0.001035**.
+Gateway average per attempt was 1088, 1416 and 1201 ms respectively. No unpriced
+requests, no key leaked to partner, and no personal data was sent.
+The third screenshot's green real-LLM badge confirms actual cloud inference,
+not a completed external partner lookup.
+
+Actual captures (not mockups):
+- [Attempt 1: capped after local delegation](docs/evidence/nebius-natural-peer.png)
+- [Attempt 2: real Qwen, no peer tool invocation](docs/evidence/nebius-natural-peer-second.png)
+- [Attempt 3: GPT-OSS text consent request](docs/evidence/nebius-gptoss-natural-peer.png)
+
+Separate prior scripted positive-consent TNJobs test demonstrably fetched actual
+public job records across independent origins; it is not proof that a real model
+chose this peer. Separately, genuine external A2A directory and Farro requests
+passed, but they were direct protocol probes, not these browser model turns.
+The fully autonomous live BYOK external peer path is therefore **not verified**.
+The next engineering step is to let a legitimate plain-language approval turn
+continue in the same browser session and test actual emitted tool call, consent,
+read receipt, and original source links; do not count prose consent as a receipt.
+
+The exact source model tool schema in upstream runner.js is created from the
+published link label: "Hand off to the [label] network. Provide a natural-language
+request." The tool name is tnjobs_pay. The final HOCON now distinguishes live
+Tamil Nadu vacancies from demo Boston/Bay Area fixtures, offers a clearer peer
+capability description and tells agents to invoke matching tools instead of guessing.
+Official build/check produced no warnings, all 6 local tests passed, and Stage 1
+scripted conformance PASS after revisions. Existing HTTPS local warning and
+reversible removal warning are expected. Real public HTTPS hosting remains pending.
+
+### Cost and scope guard
+
+The local Otari service retains both Ollama models and the same local inference
+credential, now explicitly restricted to them. During this temporary test only,
+an OpenAI-compatible SDK instance used the official Nebius base URL, not OpenAI's
+billing endpoint. Each model got its own inference-only short-lived key, exact
+provider rates, lifetime request count and no search/code tools, no fallback,
+zero SDK retries. Paid models were not exposed to the original local key.
+The tests were additionally guarded at a loopback proxy. In the final run the
+maximum was 4 requests, each with n=1 and max_tokens=1024; with a max context
+of 131072 and prices $0.15/$0.60 per million, the conservative maximum for
+all four was $0.0811008, plus $0.000725 settled cost of prior tests (<$0.10).
+The browser saw only a temporary random local proxy key; the gateway inference key
+and provider credential stayed outside the browser. The proxy accepted text-only
+chat completions and function tools, one exact model and exact loopback origins.
+The test harness source is [tools/check_tnjobs_nebius.mjs](tools/check_tnjobs_nebius.mjs).
+It cannot run again using the disabled private key; it is retained as an exact
+record of the final test, not an invitation to spend. No model weights downloaded
+and no Ollama inference ran during the cloud tests.
+
+After testing, all three temporary inference keys and both temporary Nebius
+hosted provider entries were disabled (not deleted); both Ollama models,
+original inference key, same pinned Otari image and gateway database are intact.
+Otari was healthy, and /snap/bin/ollama ps showed no loaded model. Do not reactivate
+a test key or paid provider without renewed approval and a fresh explicit budget.
+The owner should rotate the Nebius credential that was mistakenly shared in chat.
+No key contents, private configuration file, or secret are included in Git.

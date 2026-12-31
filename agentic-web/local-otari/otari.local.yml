@@ -11,6 +11,7 @@ cors_allow_origins:
   - "http://localhost:8091"
 default_pricing: false
 require_pricing: true
+provider_max_retries: 0
 providers:
   ollama:
     api_base: "http://127.0.0.1:11434"
