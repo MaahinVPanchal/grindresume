@@ -4,7 +4,7 @@ import path from "node:path";
 import os from "node:os";
 import {pathToFileURL} from "node:url";
 const ref=process.argv[2], output=process.argv[3]||"agentic-web/docs/evidence";
-const origin="http://127.0.0.1:8082";
+const origin=process.argv[4]||"http://127.0.0.1:8082";
 const imp=n=>import(pathToFileURL(path.resolve(ref,"tests/linking/chrome",n)).href);
 const {ChromeLauncher}=await imp("chrome_launcher.mjs"),{CdpClient}=await imp("cdp_client.mjs"),{LinkCallRun}=await imp("link_call_run.mjs");
 const profile=await mkdtemp(path.join(os.tmpdir(),"grinder-live-a2a-"));
@@ -36,4 +36,3 @@ try{
  await shot("integrated-live-a2a-save-gate.png","document.querySelector('[data-live-a2a-result] h3').scrollIntoView({block:'start'})");
  console.log(JSON.stringify({pass:true,evidence,jobs,saveGate:"Sign in to save observed; no DB write",fictionalLabCollapsed:true},null,2));
 }finally{if(run)await run.close();if(client)client.close();await chrome.stop();}
-

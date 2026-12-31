@@ -1,6 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { jobSearchInput, searchPublicA2AJobs } from "@/lib/public-a2a-jobs.server";
 
+// Per-instance load shedding. The public host also needs edge rate limiting; this is not a distributed quota.
+let inFlight=0,windowStarted=Date.now(),windowCalls=0;
 const failure = (message:string,status:number) => Response.json({error:message},{status,headers:{"Cache-Control":"no-store"}});
 export const Route = createFileRoute("/api/agent-jobs")({
  server:{handlers:{POST:async({request})=>{
@@ -14,6 +16,9 @@ export const Route = createFileRoute("/api/agent-jobs")({
   try{while(true){const chunk=await reader.read();if(chunk.done)break;n+=chunk.value.length;if(n>1024)return failure("Request too large.",413);body+=decoder.decode(chunk.value,{stream:true});}body+=decoder.decode();}finally{await reader.cancel().catch(()=>{});}
   let query:unknown;try{const data=JSON.parse(body);if(Object.keys(data).length!==1)throw Error();query=data.query;}catch{return failure("Provide job keywords only.",400);}
   if(!jobSearchInput.safeParse(query).success)return failure("Use 2–80 characters of job keywords, not a résumé or personal details.",400);
-  try{return Response.json(await searchPublicA2AJobs(query),{headers:{"Cache-Control":"no-store"}});}catch{return failure("Public agent search could not complete. The provider or capability may be unavailable; no application was submitted.",502);}
+  if(Date.now()-windowStarted>=60000){windowStarted=Date.now();windowCalls=0;}
+  if(inFlight>=2||windowCalls>=12)return Response.json({error:"Public lookup is busy; retry later."},{status:429,headers:{"Cache-Control":"no-store","Retry-After":"60"}});
+  inFlight++;windowCalls++;
+  try{return Response.json(await searchPublicA2AJobs(query),{headers:{"Cache-Control":"no-store"}});}catch{return failure("Public agent search could not complete. The provider or capability may be unavailable; no application was submitted.",502);}finally{inFlight--;}
  }}}
 });

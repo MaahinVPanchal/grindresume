@@ -14,6 +14,12 @@ export type Database = {
   }
   public: {
     Tables: {
+      grindup_employer_requests: {
+        Row: {owner_id:string;company:string;website_url:string;authority_attested:boolean;status:"pending"|"approved"|"rejected"|"revoked";created_at:string;reviewed_at:string|null}
+        Insert: {owner_id?:string;company:string;website_url:string;authority_attested:boolean;status?:"pending";created_at?:string;reviewed_at?:null}
+        Update: never
+        Relationships: []
+      }
       grindup_roles: {
         Row: {id:string;owner_id:string;company:string;title:string;location:string;description:string;require_availability:boolean;require_statement:boolean;version:number;open:boolean;created_at:string}
         Insert: {id?:string;owner_id?:string;company:string;title:string;location:string;description:string;require_availability?:boolean;require_statement?:boolean;version?:number;open?:boolean;created_at?:string}

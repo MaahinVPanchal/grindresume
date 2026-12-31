@@ -29,7 +29,7 @@ export const Route=createFileRoute("/api/grindup-a2a")({server:{handlers:{POST:a
   }else if(skill==="get_application_schema"){
    const {role_id}=z.object({role_id:z.string().uuid()}).strict().parse(args);
    const r=await db.rpc("grindup_schema",{p_role:role_id});if(r.error||!r.data)return error(-32004,"Role unavailable");
-   const role=publicRole.parse(r.data);data={...role,employer_verified:false,destination:"Employer account that published this role",fields:{name:{required:true,maxLength:120},email:{required:true,maxLength:254},availability:{required:role.require_availability,maxLength:120},statement:{required:role.require_statement,maxLength:1500}},review_url:new URL("/grindup",request.url).href};
+   const role=publicRole.parse(r.data);data={...role,employer_verified:role.employer_reviewed===true,destination:role.employer_reviewed?"Operator-reviewed employer account that published this role":"Employer account that published this role",fields:{name:{required:true,maxLength:120},email:{required:true,maxLength:254},availability:{required:role.require_availability,maxLength:120},statement:{required:role.require_statement,maxLength:1500}},review_url:new URL("/grindup",request.url).href};
   }else{
    z.object({}).strict().parse(args);
    const grant=request.headers.get("Authorization")?.match(/^Bearer ([0-9a-f]{64})$/)?.[1];if(!grant)return error(-32001,"Reviewed application grant required",401);

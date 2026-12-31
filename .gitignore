@@ -41,3 +41,6 @@ dist-ssr
 /public/agent-workspace/
 /.vite-agent-workspace/
 /.vite-grindup-local-test/
+
+# Separate deployment-provider build artifacts
+/.vercel/

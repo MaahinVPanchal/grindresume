@@ -13,3 +13,6 @@
   Access-Control-Allow-Origin: *
 /agent-workspace/bridge/agent-manifest.json
   Access-Control-Allow-Origin: *
+
+/.well-known/agent-card.json
+  Access-Control-Allow-Origin: *
