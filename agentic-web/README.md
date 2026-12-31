@@ -90,3 +90,17 @@ shut itself down when idle; restart the scoped service when needed.
 The local gateway, Qwen3 and exact tool call were tested successfully, Windows health and
 CORS verified. Local model weights and Docker images are on the restored WSL disk,
 not part of Git. All original application source/main untouched.
+
+## Actual local model browser diagnostic (bounded)
+With the two demo servers running, WSL alive, and Otari healthy, run this diagnostic:
+~~~powershell
+node agentic-web/tools/check_peer_local_model.mjs C:\path\to\agentic-web-reference
+~~~
+It reads the inference key only into isolated browser memory from the owner-specific
+WSL environment file and blocks external browser traffic. Do not expect a pass until
+the local model is fast enough for the fixed upstream 90-second turn deadline.
+On the recovered laptop Qwen3 4B ran CPU-only: 2 actual browser gateway requests,
+then timeout before peer consent. Actual direct Otari-to-Ollama function calling,
+scripted browser cross-site allowance/denial, and Stage 1 scripted shared-state
+confirmation all passed separately. Live multi-hop browser reasoning remains unverified.
+No public deployment or paid provider calls performed.
