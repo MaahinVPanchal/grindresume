@@ -60,6 +60,17 @@ export const API_KEY_PROVIDERS = [
     button: false,
   },
   {
+    name: "Nebius Token Factory",
+    keyUrl: "https://tokenfactory.nebius.com/project/api-keys",
+    router: "https://api.tokenfactory.nebius.com/v1/",
+    model: "Qwen/Qwen3-30B-A3B-Instruct-2507",
+    // Unknown keys are never recognized by a guessed prefix. The visitor
+    // must explicitly choose this provider and enter their own key.
+    keyPrefixes: [],
+    manualKey: true,
+    accessNote: "Own key · billing/credits apply",
+  },
+  {
     name: "Google AI Studio",
     keyUrl: "https://aistudio.google.com/apikey",
     router: "https://generativelanguage.googleapis.com/v1beta/openai",
@@ -1396,6 +1407,12 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
     const provider = providerForApiKey(key);
     if (provider && provider !== formProvider) {
       applyProviderDefaults(provider, `${provider.name} key detected. Recommended settings are ready.`);
+    } else if (!provider && key && formProvider?.manualKey
+      && resolveByokRouter(routerEl.value) === resolveByokRouter(formProvider.router)) {
+      // Only an explicit manual-provider choice retains its exact endpoint.
+      // Never infer provider identity from an opaque key.
+      setProfileHint("Check that this is your own Nebius key. Your browser sends it to the selected Nebius endpoint; your credits or billing apply.");
+      root.querySelector(".ns-settings-advanced").open = true;
     } else if (!provider && key) {
       // Another provider's settings must not stay with this key, and a real key never goes
       // to the mock. Then show the Provider URL and Model fields and ask for a check.
@@ -1427,9 +1444,9 @@ export function mountApp(root, { engine, trace, manifest, connect = null }) {
       if (!provider) return;
       // A key recognized as another provider's must not be sent to this provider.
       const keyProvider = providerForApiKey(keyEl.value.trim());
-      if (keyProvider && keyProvider !== provider) keyEl.value = "";
+      if ((provider.manualKey && keyEl.value.trim()) || (keyProvider && keyProvider !== provider)) keyEl.value = "";
       refreshKeyHelp();
-      applyProviderDefaults(provider, `${provider.name} selected. Create a key in the new tab, then paste it here.`);
+      applyProviderDefaults(provider, provider.manualKey ? "Nebius selected. Use your own scoped key, and check spending limits before saving. Your browser connects directly to Nebius; no GrindRelay-paid key is provided." : `${provider.name} selected. Create a key in the new tab, then paste it here.`);
     });
   });
   // Connect with OpenRouter leaves this page. When OpenRouter sends the visitor back,
