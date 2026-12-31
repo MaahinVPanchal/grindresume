@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router';
+import { challengeStage, publicBrand } from "@/lib/challenge-stage";
 import { Shell } from '@/components/Shell';
 import { Search, FileText, MessageCircle, ArrowRight, ExternalLink, ShieldCheck, Ban, Gauge, Building2, Briefcase, FileSearch, CheckCircle2, Upload } from 'lucide-react';
 import { pageHead } from '@/lib/seo';
@@ -10,7 +11,7 @@ export const Route = createFileRoute('/focus')({
       description: 'GrinderResume researches the company and role, finds the proof in your experience, and tells you what to say — and why.',
       path: '/focus',
     }),
-  component: FocusPage,
+  component: challengeStage?StageFocusPage:FocusPage,
 });
 
 const PILLARS = [
@@ -43,6 +44,7 @@ const WONT_DO = [
   { Icon: ShieldCheck, title: 'No invented experience', text: 'Your resume only changes when you say so, and never with facts you didn’t provide.', tile: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
 ];
 
+function StageFocusPage(){return <Shell><section className="mx-auto mt-8 max-w-4xl"><p className="text-xs uppercase text-muted-foreground">Open Agentic Web Challenge</p><h1 className="mt-2 font-display text-5xl">Our focus: open career agents</h1><p className="mt-4 text-lg text-muted-foreground">GrindRelay lets job seekers choose independent public agents, inspect their capabilities and evidence, and decide what is shared. Every write stays under the applicant's control.</p><div className="mt-8 grid gap-4 sm:grid-cols-2"><article className="rounded-xl glass p-5"><h2 className="font-semibold">Discover and search</h2><p className="mt-2 text-sm">Browse the public company catalog or query an independent public job agent with explicit consent. Results show their source.</p><Link to="/agent-workspace" hash="company-directory" className="mt-4 inline-block underline">Discover companies</Link></article><article className="rounded-xl glass p-5"><h2 className="font-semibold">Observable browser agents</h2><p className="mt-2 text-sm">Use your own provider key for the browser assistant; see actual model activity and receipts. Public job search does not require a model key.</p><Link to="/agent-workspace" className="mt-4 inline-block underline">Agent Workspace</Link></article><article className="rounded-xl glass p-5"><h2 className="font-semibold">Evidence and sources</h2><p className="mt-2 text-sm">See real agent response receipts, open source job pages and inspect the public agent card. Results are provider-reported.</p><Link to="/agent-workspace" className="mt-4 inline-block underline">Find opportunities</Link></article><article className="rounded-xl glass p-5"><h2 className="font-semibold">Opt-in employer applications</h2><p className="mt-2 text-sm">Only approved participating employers can publish roles. Applications require a signed-in applicant's explicit review and confirmation. External job boards are read-only.</p><Link to="/grindup" className="mt-4 inline-block underline">Employer applications</Link></article></div></section></Shell>}
 function FocusPage() {
   return (
     <Shell>

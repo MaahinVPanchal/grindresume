@@ -19,7 +19,7 @@ export const Route = createFileRoute("/agent-workspace")({
   head: () => {
     const head = pageHead({
       title: "Agent Workspace - "+publicBrand,
-      description: challengeStage?"GrindRelay: independent public job-agent discovery, private saved roles and opt-in employer applications. Built for the Open Agentic Web Challenge.":"Explore the public company directory, consented agent collaboration and an isolated fictional application review.",
+      description: challengeStage?"GrindRelay: independent public job-agent discovery, opt-in employer applications. Built for the Open Agentic Web Challenge.":"Explore the public company directory, consented agent collaboration and an isolated fictional application review.",
       path: "/agent-workspace",
       noindex: true,
     });
@@ -136,19 +136,20 @@ function AgentWorkspacePage() {
   }, []);
 
   return <Shell>
-    <div className="agent-workspace-route space-y-7 py-8 sm:py-10">
+    <div className={challengeStage?"agent-workspace-route space-y-5 py-5 sm:py-6":"agent-workspace-route space-y-7 py-8 sm:py-10"}>
       <section className="max-w-4xl">
         <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground"><Network className="size-4" /> Open Agentic Web · Research preview</p>
         <h1 className="mt-3 font-display text-5xl leading-tight sm:text-6xl">Agent Workspace</h1>
-        <p className="mt-4 max-w-3xl text-lg text-muted-foreground">Discover live job agents, find actual employer listings and prepare applications inside {publicBrand}.</p>
+        <p className="mt-4 max-w-3xl text-lg text-muted-foreground">{challengeStage?"Compare independent job agents, see real evidence, and apply directly to participating employers with your approval.":"Discover live job agents, find actual employer listings and prepare applications inside "+publicBrand+"."}</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
-          <a href="#agent-app" className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground">Open agent assistant</a>
+          {challengeStage&&<a href="#live-agent-jobs" className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground">Try live job search</a>}<a href="#agent-app" className={challengeStage?"rounded-full glass px-5 py-2.5 text-sm font-medium":"rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground"}>Open agent assistant</a>
           <Link to="/grindup" className="rounded-full glass px-4 py-2.5 text-sm font-medium">GrindUp employer applications <ArrowUpRight className="inline size-3" /></Link>
-          <Link to="/saved" className="rounded-full glass px-4 py-2.5 text-sm font-medium">Your private Saved roles <ArrowUpRight className="inline size-3" /></Link>
+          {!challengeStage&&<Link to="/saved" className="rounded-full glass px-4 py-2.5 text-sm font-medium">Your private Saved roles <ArrowUpRight className="inline size-3" /></Link>}
           {!challengeStage&&<Link to="/resume" className="rounded-full glass px-4 py-2.5 text-sm font-medium">Your private Resume <ArrowUpRight className="inline size-3" /></Link>}
         </div>
       </section>
 
+      {challengeStage&&<LiveAgentJobs/>}
       <section className="rounded-2xl glass p-5 sm:p-6" aria-label="Privacy boundary">
         <div className="flex items-start gap-3">
           <ShieldCheck className="mt-1 size-6 shrink-0 text-foreground" />
@@ -160,12 +161,12 @@ function AgentWorkspacePage() {
         </div>
       </section>
 
-      <LiveAgentJobs />
-      <section className="rounded-2xl glass p-5 sm:p-6" aria-labelledby="public-directory-title">
+      {!challengeStage&&<LiveAgentJobs />}
+      <section id="company-directory" className="scroll-mt-24 rounded-2xl glass p-5 sm:p-6" aria-labelledby="public-directory-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">First-party public data · actual app</p>
           <h2 id="public-directory-title" className="mt-2 font-display text-3xl">Company directory</h2>
-          <p className="mt-1 text-sm text-muted-foreground">The same {publicCompanyDirectorySize} featured companies used by Discover. The agent and this directory call the same local search.</p></div>
+          <p className="mt-1 text-sm text-muted-foreground">Browse {publicCompanyDirectorySize} featured companies. The agent and this directory call the same local search.</p></div>
           <label className="flex items-center gap-2 rounded-lg border border-border/60 bg-glass-strong px-3 py-2"><Search className="size-4 text-muted-foreground" /><input aria-label="Search public company directory" className="min-w-0 bg-transparent text-sm outline-none" value={query} maxLength={80} placeholder="Company name or domain" onChange={(event) => setQuery(event.target.value)} /></label>
         </div>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-public-directory>
@@ -176,7 +177,7 @@ function AgentWorkspacePage() {
           </Link>)}
         </div>
         {!companies.companies.length && <p className="mt-4 text-sm text-muted-foreground">No catalog matches. Try another company name.</p>}
-        <p className="mt-3 text-xs text-muted-foreground">These are real company directory entries, not verified open jobs. Visit a company to research its roles separately, then use the existing Save role control if you choose.</p>
+        <p className="mt-3 text-xs text-muted-foreground">These are real company directory entries, not verified open jobs. {challengeStage?"Open the directory entry for the official website or use public job-agent search.":"Visit a company to research its roles separately, then use the existing Save role control if you choose."}</p>
       </section>
 
       <details className="rounded-2xl border border-dashed border-border bg-background/70 p-5 sm:p-6" id="fictional-workspace" aria-labelledby="demo-title"><summary className="cursor-pointer font-medium">Optional protocol laboratory: fictional review (not a real application)</summary>

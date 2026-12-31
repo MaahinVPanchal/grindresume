@@ -4,6 +4,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { Loader2, Search } from "lucide-react";
+import { challengeStage, publicBrand } from "@/lib/challenge-stage";
 import { Shell } from "@/components/Shell";
 import { searchYC } from "@/lib/research.functions";
 import { Button } from "@/components/Button";
@@ -16,7 +17,7 @@ export const Route = createFileRoute("/yc")({
   head: () =>
     pageHead({
       title: "YC Explorer — GrinderResume",
-      description: "Browse hiring Y Combinator startups and research their open roles with live Tavily research.",
+      description: challengeStage?"Browse the public YC directory; indicators are provider-reported, not verified current jobs.":"Browse hiring Y Combinator startups and research their open roles with live Tavily research.",
       path: "/yc",
     }),
   component: YCPage,
@@ -40,7 +41,7 @@ function YCPage() {
       fn({ data: { q, hiring, industry, page } }).then((r) => {
         setRes(r);
         setLoading(false);
-      });
+      }).catch(()=>{setRes({ok:false,error:"YC directory unavailable. Try again later.",companies:[],industries:[],total:0});setLoading(false);});
     }, 300);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -54,7 +55,7 @@ function YCPage() {
       <section className="pt-4 text-center">
         <span className="rounded-full bg-yc px-3 py-1 text-xs font-semibold text-primary-foreground">Y Combinator</span>
         <h1 className="mt-4 font-display text-5xl sm:text-6xl">Explore YC startups</h1>
-        <p className="mt-2 text-muted-foreground">Pick a company to research its open roles with Tavily.</p>
+        <p className="mt-2 text-muted-foreground">{challengeStage?"Browse public YC-OSS company metadata and open the original YC profile. Hiring indicators are directory-reported, not verified vacancies.":"Pick a company to research its open roles with Tavily."}</p>
       </section>
       <div className="mx-auto mt-8 flex max-w-4xl flex-wrap gap-2 rounded-lg glass p-3">
         <div className="flex min-w-[200px] flex-1 items-center gap-2 rounded-lg bg-glass-strong px-3">
@@ -80,12 +81,8 @@ function YCPage() {
         </div>
       )}
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {res?.companies.map((c) => (
-          <Link
-            key={c.slug}
-            {...companyLink(c.name, cleanDomain(c.website))}
-            className="group rounded-lg glass p-4 transition hover:-translate-y-0.5 hover:bg-glass-strong"
-          >
+        {res?.companies.map((c) => {
+          const body=<>
             <div className="flex items-center gap-3">
               <img src={c.logo} alt="" className="h-11 w-11 rounded-lg bg-glass-strong object-contain" loading="lazy" />
               <div className="min-w-0">
@@ -101,8 +98,10 @@ function YCPage() {
               <span className="truncate">{c.location || "—"}</span>
               {c.teamSize ? <span>{c.teamSize} people</span> : null}
             </div>
-          </Link>
-        ))}
+          </>;
+          const cls="group rounded-lg glass p-4 transition hover:-translate-y-0.5 hover:bg-glass-strong";
+          return challengeStage?<a key={c.slug} href={"https://www.ycombinator.com/companies/"+encodeURIComponent(c.slug)} target="_blank" rel="noreferrer" className={cls}>{body}<p className="mt-3 text-xs underline">Open YC company profile</p></a>:<Link key={c.slug} {...companyLink(c.name,cleanDomain(c.website))} className={cls}>{body}</Link>;
+        })}
       </div>
       {res?.ok && pages > 1 && (
         <nav aria-label="YC pages" className="mt-6 flex items-center justify-center gap-3 text-sm">
@@ -111,8 +110,8 @@ function YCPage() {
           <Button disabled={page >= pages || loading} onClick={() => go(page + 1)}>Next</Button>
         </nav>
       )}
-      <FeaturedCatalog query={q}/>
-      <CommunityCatalog query={q}/>
+      {!challengeStage&&<><FeaturedCatalog query={q}/>
+      <CommunityCatalog query={q}/></>}
     </Shell>
   );
 }

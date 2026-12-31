@@ -1,7 +1,7 @@
 import { Button } from "@/components/Button";
 import { Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from "react";
-import { Eye, EyeOff, KeyRound, Loader2, Check, MessageCircle, X, Github, Linkedin, Youtube } from "lucide-react";
+import { Eye, EyeOff, KeyRound, Network, Loader2, Check, MessageCircle, X, Github, Linkedin, Youtube } from "lucide-react";
 import { saveKeys, useKeys } from "@/lib/keys";
 import { useServerFn } from "@tanstack/react-start";
 import { validateTavily, listNebiusModels } from "@/lib/research.functions";
@@ -58,12 +58,13 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
           <Link to={challengeStage?"/agent-workspace":"/"} className="flex shrink-0 items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-primary font-display text-lg text-primary-foreground ring-1 ring-foreground/10">
-              g
+              {challengeStage?<Network className="size-5" aria-hidden/>:"g"}
             </span>
             <span className="text-lg font-semibold tracking-tight">{publicBrand}</span>
             <span className="hidden font-display text-base italic text-muted-foreground/80 xl:inline">/careers</span>
           </Link>
           <nav aria-label="Primary" className="order-3 flex w-full flex-wrap items-center justify-center gap-1 text-sm lg:order-none lg:w-auto">
+            {challengeStage?<>{([{to:"/agent-workspace",label:"Agent Workspace"},{to:"/agent-workspace",hash:"company-directory",label:"Discover"},{to:"/grindup",label:"Employer Applications"}] as const).map(item=><Link key={item.label} to={item.to} {...("hash" in item?{hash:item.hash}:{})} activeOptions={{exact:true,includeHash:true}} className="rounded-full px-3 py-1.5 font-medium text-muted-foreground transition hover:bg-foreground/5 hover:text-foreground" activeProps={{className:"bg-primary !text-primary-foreground shadow-sm"}}>{item.label}</Link>)}</>:<>
             {([
               ["/", "Discover"],
               ["/resume", "Resume"],
@@ -73,7 +74,7 @@ export function Shell({ children }: { children: ReactNode }) {
               ["/agent-workspace", "Agent Workspace"],
                 ["/grindup", "GrindUp"],
               ["/focus", "Our Focus"],
-            ] as const).filter(([to])=>!challengeStage||["/saved","/agent-workspace","/grindup"].includes(to)).map(([to, l]) => (
+            ] as const).map(([to, l]) => (
               <Link
                 key={to}
                 to={to}
@@ -84,6 +85,7 @@ export function Shell({ children }: { children: ReactNode }) {
                 {l}
               </Link>
             ))}
+            </>}
           </nav>
           <div className="flex shrink-0 items-center gap-2">
             {!challengeStage&&<><Button aria-label="Ask GrinderResume" title="Ask GrinderResume" className="grid h-9 w-9 place-items-center rounded-full border border-border/60 bg-glass-strong transition hover:bg-muted" onClick={()=>setAsk(true)}><MessageCircle className="h-4 w-4"/></Button>
@@ -100,7 +102,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-5 pb-8">{challengeStage&&<aside className="mt-4 rounded-xl border border-border/60 bg-background/85 px-4 py-3 text-sm" role="note"><strong>GrindRelay | Open Agentic Web challenge preview.</strong> Independent public job-agent reads, visitor BYOK, private Saved roles and opt-in GrindUp employer applications. Separate staging accounts and database; legacy resume tools and publisher-funded AI are unavailable here. Do not upload confidential documents.</aside>}{children}</main>
+      <main className="mx-auto max-w-7xl px-5 pb-8">{challengeStage&&<aside className="mt-4 flex flex-wrap items-center gap-3 rounded-xl border border-border/60 bg-background/85 px-4 py-2 text-xs" role="note"><img src="/wwaw-challenge-reference.png" alt="WWAW challenge reference mark" className="h-9 w-12 rounded bg-white object-contain" width="48" height="36"/><div><strong>GrindRelay | Built for the <a href="https://cognizant-agenticweb.devpost.com/" target="_blank" rel="noreferrer" className="underline">Open Agentic Web Challenge</a>.</strong> Independent prototype, not an affiliation. Separate staging account; legacy paid features unavailable.</div></aside>}{children}</main>
       <footer className="relative mt-4 overflow-hidden border-t border-border/40">
         <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 select-none text-center font-display text-[13vw] italic leading-[0.85] text-foreground/5 sm:text-[9vw]">
           {publicBrand}
@@ -108,15 +110,15 @@ export function Shell({ children }: { children: ReactNode }) {
         <div className="relative mx-auto flex max-w-7xl flex-col items-center gap-8 px-5 py-10 text-xs text-muted-foreground sm:flex-row sm:items-start sm:justify-between">
           <div className="flex flex-col items-center gap-2 sm:items-start">
             <div className="flex items-center gap-2">
-              <span className="grid h-7 w-7 place-items-center rounded-md bg-primary font-display text-sm text-primary-foreground">g</span>
+              <span className="grid h-7 w-7 place-items-center rounded-md bg-primary font-display text-sm text-primary-foreground">{challengeStage?<Network className="size-4" aria-hidden/>:"g"}</span>
               <span className="text-sm font-semibold text-foreground">{publicBrand}</span>
             </div>
-            <p>{challengeStage?"/ Open Agentic Web challenge":"/ Careers & Resume Workspace"}</p>
+            <p>{challengeStage?"/ Open Agentic Web challenge":"/ Careers & Resume Workspace"}</p>{challengeStage&&<div className="flex gap-3"><Link to="/yc" className="underline">YC Explorer</Link><Link to="/focus" className="underline">Our Focus</Link></div>}
           </div>
           <div className="flex flex-col items-center gap-5 sm:items-end">
             <div className="flex flex-col items-center gap-2 sm:items-end">
               <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">Built for</p>
-              {challengeStage?<span className="font-medium">Built for the <a href="https://cognizant-agenticweb.devpost.com/" target="_blank" rel="noreferrer" className="underline">Open Agentic Web Challenge</a><br/><span className="text-xs text-muted-foreground">Cognizant challenge submission</span></span>:<span title="Built for the Nebius × NVIDIA AI Hackathon" className="grid h-16 w-16 place-items-center rounded-2xl bg-white shadow-md ring-1 ring-border/60">
+              {challengeStage?<span className="font-medium"><span className="flex items-center gap-3"><img src="/wwaw-challenge-reference.png" alt="WWAW challenge reference mark" className="h-11 w-14 rounded-md bg-white object-contain" width="56" height="44"/><span>Built for the <a href="https://cognizant-agenticweb.devpost.com/" target="_blank" rel="noreferrer" className="underline">Open Agentic Web Challenge</a><br/><span className="text-xs text-muted-foreground">Cognizant challenge reference (not affiliation)</span></span></span></span>:<span title="Built for the Nebius × NVIDIA AI Hackathon" className="grid h-16 w-16 place-items-center rounded-2xl bg-white shadow-md ring-1 ring-border/60">
                 <img src="/hack.png" alt="Built for the Nebius × NVIDIA AI Hackathon" width="52" height="52" className="h-13 w-13 object-contain" />
               </span>}
             </div>

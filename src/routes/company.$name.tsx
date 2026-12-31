@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { ExternalLink, Loader2, RefreshCw, ArrowLeft, FileText, AlertCircle } from "lucide-react";
 import { z } from "zod";
+import { challengeStage } from "@/lib/challenge-stage";
 import { Shell } from "@/components/Shell";
 import { ChatPanel } from "@/components/ChatPanel";
 import { useKeys } from "@/lib/keys";
 import { findCareers } from "@/lib/research.functions";
-import { logoFor, cleanDomain } from "@/lib/companies";
+import { logoFor, cleanDomain, FEATURED } from "@/lib/companies";
 import { SaveRole } from "@/components/SaveRole";
 import { ApplicationBrief } from "@/components/ApplicationBrief";
 import { companySlug, companyFromSlug, rememberCompany } from "@/lib/company-slug";
@@ -26,7 +27,7 @@ export const Route = createFileRoute("/company/$name")({
     const slug = companySlug(params.name);
     // If old ?domain= param is present or name was unslugified, remember company domain and 301 redirect
     if (search.domain || params.name !== slug) {
-      if (search.domain) {
+      if (search.domain&&!challengeStage) {
         rememberCompany(params.name, search.domain);
       }
       throw redirect({
@@ -44,13 +45,18 @@ export const Route = createFileRoute("/company/$name")({
     const info = companyFromSlug(params.name);
     return pageHead({
       title: `${info.name} careers & open roles — GrinderResume`,
-      description: `Official careers pages and current role listings at ${info.name}, researched live with Tavily and GrinderResume.`,
+      description: challengeStage?"Public company directory entry, not verified live openings.":`Official careers pages and current role listings at ${info.name}, researched live with Tavily and GrinderResume.`,
       path: `/company/${params.name}`,
     });
   },
-  component: CompanyPage,
+  component: challengeStage?StageCompanyPage:CompanyPage,
 });
 
+function StageCompanyPage(){
+ const {name:slug}=Route.useParams();const featured=FEATURED.find(([name])=>companySlug(name)===slug);const company={name:featured?.[0]??slug,domain:featured?.[1]};
+ const domain=company.domain&&/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?\.[a-z]{2,}$/i.test(company.domain)?company.domain:null;
+ return <Shell><section className="mt-8 rounded-2xl glass p-6"><p className="text-xs uppercase text-muted-foreground">Public company directory</p><h1 className="mt-2 font-display text-4xl">{company.name}</h1><p className="mt-3 text-sm text-muted-foreground">This directory entry is not a claim of current vacancies. Paid legacy research is not enabled in GrindRelay.</p><div className="mt-5 flex flex-wrap gap-3">{domain&&<a href={"https://"+domain} target="_blank" rel="noreferrer" className="rounded-lg bg-primary px-4 py-2 text-primary-foreground">Visit company website <ExternalLink className="inline size-4"/></a>}<Link to="/agent-workspace" className="rounded-lg glass px-4 py-2">Search public job agents</Link><Link to="/agent-workspace" hash="company-directory" className="rounded-lg glass px-4 py-2">Back to Discover</Link></div></section></Shell>;
+}
 type Result = Awaited<ReturnType<typeof findCareers>>;
 
 function CompanyPage() {

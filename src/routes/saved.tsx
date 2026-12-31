@@ -3,6 +3,8 @@ import { companyLink } from "@/lib/company-slug";
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { Bookmark, Trash2 } from 'lucide-react';
+import { challengeStage } from "@/lib/challenge-stage";
+import { StageAuthPanel } from "@/components/StageAuthPanel";
 import { Shell } from '@/components/Shell';
 import { Button } from '@/components/Button';
 import { pageHead } from '@/lib/seo';
@@ -10,11 +12,16 @@ export const Route = createFileRoute('/saved')({
   head: () =>
     pageHead({
       title: 'Saved Roles — GrinderResume',
-      description: 'Keep selected company roles and your application progress privately in GrinderResume.',
+      description: challengeStage?'Separate GrindRelay challenge account for employer applications.':'Keep selected company roles and your application progress privately in GrinderResume.',
       path: '/saved',
     }),
-  component: SavedPage,
+  component: challengeStage?StageAccountPage:SavedPage,
 });
+function StageAccountPage(){
+ const [ready,setReady]=useState(false),[signedIn,setSignedIn]=useState(false);
+ useEffect(()=>{let active=true;supabase.auth.getSession().then(({data})=>{if(active){setSignedIn(!!data.session);setReady(true)}}).catch(()=>{if(active){setSignedIn(false);setReady(true)}});const listener=supabase.auth.onAuthStateChange((_e,session)=>{if(active){setSignedIn(!!session);setReady(true)}});return()=>{active=false;listener.data.subscription.unsubscribe()}},[]);
+ return <Shell><div className="py-8"><h1 className="font-display text-5xl">Your GrindRelay account</h1><p className="mt-3 text-sm text-muted-foreground">Sign in only for opt-in employer publishing and private application review. Public job search stays open to guests.</p></div>{!ready?<p>Checking account session...</p>:!signedIn?<StageAuthPanel/>:<section className="rounded-xl glass p-5"><h2 className="font-semibold">Signed in</h2><p className="mt-2 text-sm">You can access the employer and applicant workspace.</p><Link to="/grindup" className="mt-4 inline-block rounded-lg bg-primary px-4 py-2 text-primary-foreground">Employer Applications</Link><Button className="ml-3 underline" onClick={()=>supabase.auth.signOut()}>Sign out</Button></section>}</Shell>;
+}
 function SavedPage(){
   const [rows,setRows]=useState<{id:string;company:string;title:string;url:string;status:string}[]>([]);const [ready,setReady]=useState(false);const [signedIn,setSignedIn]=useState(false);const [error,setError]=useState('');
   useEffect(()=>{let cancelled=false;supabase.auth.getSession().then(async({data})=>{if(cancelled)return;setSignedIn(!!data.session);if(data.session){const r=await supabase.from('saved_roles').select('*').order('created_at',{ascending:false});if(cancelled)return;if(r.error)setError('Saved roles could not load.');else setRows(r.data||[]);}setReady(true);});return()=>{cancelled=true;};},[]);
