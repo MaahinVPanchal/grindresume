@@ -144,3 +144,40 @@ valid separate results; the real model-driven browser action/peer remains pendin
 
 *Actual browser screenshot, including the observed timeout. It is not a pass
 or a failure of public A2A itself.*
+
+## 7. Resource-bounded 0.6B local experiment (actual pass)
+
+The owner approved one small-model experiment. We unloaded Qwen3 4B and pulled
+official qwen3:0.6b (522 MB, same existing local Ollama). No external inference
+provider or CUDA/driver changes. Both model files retained.
+
+- Direct local Ollama API, thinking off, bounded prompt: tool call lookup_roles,
+  region Boston, actual result 1.5 seconds / 20 generated tokens.
+- Scoped local Otari configured zero pricing for ollama:qwen3:0.6b; after refreshing
+  only the local Ollama hosted-provider roster, both alibaba/qwen3-0.6b and
+  alibaba/qwen3-4b appeared in the model catalog. Direct real gateway tool call
+  through alibaba/qwen3-0.6b returned the exact requested function in 1.74 seconds.
+- First real 0.6B browser read chose the correct site action but passed unexpected
+  description argument. Strict schema correctly rejected it. No fabricated answer.
+- One bounded retry instructed exactly {} (no keys) for website_get_career_state.
+  **PASS:** the real browser called local Otari, received HTTP 200, trace records
+  website_get_career_state status ok and actual receipt succeeded. Final grounded
+  reply: "The fictional candidate's degree is a Bachelor's." The two trace model
+  calls were ~6.4 seconds apart. The unchanged runtime deadline was respected.
+- The later real TNJobs peer test was aborted at the owner's request to stop laptop
+  heat before completion. No completed receipt or real external model-driven peer
+  success is claimed. Scripted model + genuine TNJobs bridge results remain distinct.
+  Both loaded Ollama models were stopped; ollama ps empty and both weights retained.
+
+![First 0.6B browser attempt: strict schema rejected an unexpected parameter](GrinderResume_Real_BYOK_06B.png)
+![Actual successful local 0.6B BYOK browser grounded read](GrinderResume_Real_BYOK_06B_Retry.png)
+
+Select alibaba/qwen3-0.6b in the local BYOK settings only when the user wants
+to test. The bounded diagnostic can select that model with these arguments:
+~~~powershell
+node agentic-web/tools/check_local_browser_read.mjs C:\path\to\agentic-web-reference "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" C:\path\to\local-receipt.png alibaba/qwen3-0.6b
+~~~
+Do not run repeated or continuous inference when the laptop is hot. The owner's
+device listed both models on disk and no loaded model after stopping them. The
+real external diagnostic check_tnjobs_real_model.mjs is included for later, but
+its attempt was stopped and is not a verified pass.

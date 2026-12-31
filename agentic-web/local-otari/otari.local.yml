@@ -18,6 +18,9 @@ pricing:
   "ollama:qwen3:4b":
     input_price_per_million: 0.0
     output_price_per_million: 0.0
+  "ollama:qwen3:0.6b":
+    input_price_per_million: 0.0
+    output_price_per_million: 0.0
 rate_limit_rpm: 24
 web_fetch_enabled: false
 files_api_enabled: false
