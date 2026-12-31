@@ -2,7 +2,9 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Shell } from "@/components/Shell";
 import { supabase } from "@/integrations/supabase/client";
-import { a2aRequest, applicationAnswers, applicationReceipt, issuedGrant, publicRole, type PublicRole } from "@/lib/grindup";
+import { publicRole, type PublicRole } from "@/lib/grindup";
+import { a2a } from "@/lib/grindup-client";
+import { GrindUpApplicationForm } from "@/components/GrindUpApplicationForm";
 import type { Database } from "@/integrations/supabase/types";
 import { pageHead } from "@/lib/seo";
 import { z } from "zod";
@@ -11,24 +13,17 @@ import { ArrowUpRight, ShieldCheck } from "lucide-react";
 export const Route=createFileRoute("/grindup")({head:()=>pageHead({title:"GrindUp · Employer applications",description:"Opt-in employer roles and reviewed applications.",path:"/grindup"}),component:GrindUpPage});
 type EmployerRole=Database["public"]["Tables"]["grindup_roles"]["Row"];
 type Application=Database["public"]["Tables"]["grindup_applications"]["Row"];
-type Answers=z.infer<typeof applicationAnswers>;
-const emptyAnswers:Answers={name:"",email:"",availability:"",statement:""};
+
+
 const emptyRole={company:"",title:"",location:"",description:"",require_availability:true,require_statement:true};
 const inputClass="w-full rounded-lg border border-border/60 bg-glass-strong p-2 text-sm";
 const btn="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground disabled:opacity-50";
-async function a2a(skill:string,args:Record<string,unknown>={},grant?:string){
- const req=a2aRequest(skill,args);
- const r=await fetch("/api/grindup-a2a",{method:"POST",headers:{"Content-Type":"application/json","A2A-Version":"1.0",...(grant?{Authorization:"Bearer "+grant}:{})},body:JSON.stringify(req)});
- const body=z.object({jsonrpc:z.literal("2.0"),id:z.string(),result:z.object({message:z.object({role:z.literal("ROLE_AGENT"),parts:z.tuple([z.object({mediaType:z.literal("application/json"),data:z.unknown()})])})})}).safeParse(await r.json());
- if(!r.ok||!body.success||body.data.id!==req.id)throw Error("GrindUp service could not complete this request. No new receipt was confirmed.");
- return body.data.result.message.parts[0].data;
-}
 function GrindUpPage(){
  const [authReady,setAuthReady]=useState(false),[user,setUser]=useState<string|null>(null),[tab,setTab]=useState<"jobs"|"employer"|"applications">("jobs");
  const [query,setQuery]=useState(""),[roles,setRoles]=useState<PublicRole[]|null>(null),[owned,setOwned]=useState<EmployerRole[]>([]),[applications,setApplications]=useState<Application[]>([]);
- const [draft,setDraft]=useState(emptyRole),[selected,setSelected]=useState<PublicRole|null>(null),[answers,setAnswers]=useState(emptyAnswers),[review,setReview]=useState<{role:PublicRole;answers:Answers}|null>(null);
- const [receipt,setReceipt]=useState<z.infer<typeof applicationReceipt>|null>(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
- useEffect(()=>{let active=true;void supabase.auth.getSession().then(({data})=>{if(active){setUser(data.session?.user.id??null);setAuthReady(true);}});const {data}=supabase.auth.onAuthStateChange((_event,session)=>{if(active){setAuthReady(true);setUser(session?.user.id??null);setSelected(null);setReview(null);setAnswers(emptyAnswers);setReceipt(null);setApplications([]);setOwned([]);}});return()=>{active=false;data.subscription.unsubscribe();};},[]);
+ const [draft,setDraft]=useState(emptyRole),[selected,setSelected]=useState<PublicRole|null>(null);
+ const [busy,setBusy]=useState(false),[notice,setNotice]=useState("");
+ useEffect(()=>{let active=true;void supabase.auth.getSession().then(({data})=>{if(active){setUser(data.session?.user.id??null);setAuthReady(true);}});const {data}=supabase.auth.onAuthStateChange((_event,session)=>{if(active){setAuthReady(true);setUser(session?.user.id??null);setSelected(null);setApplications([]);setOwned([]);}});return()=>{active=false;data.subscription.unsubscribe();};},[]);
  async function work(fn:()=>Promise<void>){setBusy(true);setNotice("");try{await fn();}catch(e){setNotice(e instanceof Error?e.message:"Request unavailable.");}finally{setBusy(false);}}
  async function loadPrivate(next:"employer"|"applications"){
   if(!user)throw Error("Sign in to access your private workspace.");
@@ -37,21 +32,14 @@ function GrindUpPage(){
   }
   const r=await supabase.from("grindup_applications").select("*").eq(next==="employer"?"employer_id":"applicant_id",user).order("created_at",{ascending:false});if(r.error)throw Error("Application inbox unavailable.");setApplications(r.data);
  }
- const changeTab=(next:typeof tab)=>{setTab(next);setNotice("");setSelected(null);setReview(null);if(next!=="jobs"&&user)void work(()=>loadPrivate(next));};
+ const changeTab=(next:typeof tab)=>{setTab(next);setNotice("");setSelected(null);if(next!=="jobs"&&user)void work(()=>loadPrivate(next));};
  return <Shell><div className="space-y-6 py-8"><header><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">First-party employer applications · A2A 1.0</p><h1 className="mt-2 font-display text-5xl">GrindUp</h1><p className="mt-3 max-w-3xl text-muted-foreground">A direct application path when an employer chooses to publish its own roles. Get the application schema, review your exact information, and submit to that employer's GrindUp inbox with a persistent receipt.</p><p className="mt-3 text-xs"><ShieldCheck className="inline size-4"/> Employer accounts are self-identified, not verified company representatives. Never include confidential documents or sensitive personal details beyond the listed application fields. No third-party job-board submission.</p><a className="mt-2 inline-block text-xs underline" href="/.well-known/agent-card.json">Published A2A Agent Card <ArrowUpRight className="inline size-3"/></a></header>
  <p data-grindup-auth-ready={authReady} className="text-xs text-muted-foreground">{authReady?(user?"Signed in · private employer/applicant workspace available":"Guest · sign in for private actions"):"Checking account session…"}</p><div className="flex flex-wrap gap-2">{([["jobs","Find opted-in roles"],["employer","Employer dashboard"],["applications","My applications"]] as const).map(([value,label])=><button key={value} className={tab===value?btn:"rounded-lg glass px-4 py-2 text-sm"} onClick={()=>changeTab(value)} disabled={busy||!authReady}>{label}</button>)}</div>
  {notice&&<p role="status" className="rounded-lg border bg-background/70 p-3 text-sm">{notice}</p>}
  {tab==="jobs"&&<section className="glass rounded-2xl p-5"><h2 className="font-display text-3xl">Employer-published roles</h2><p className="text-xs text-muted-foreground">Search only the real roles that participating accounts published. There are no default fictional listings.</p>
  <form className="my-4 flex gap-2" onSubmit={e=>{e.preventDefault();void work(async()=>{const r=z.object({roles:z.array(publicRole)}).parse(await a2a("search_roles",{q:query}));setRoles(r.roles);});}}><input aria-label="GrindUp role keywords" className={inputClass} placeholder="Search or leave blank to browse all" value={query} maxLength={80} onChange={e=>setQuery(e.target.value)}/><button className={btn} disabled={busy}>Search via A2A</button></form>
- {roles?.length===0&&<p>No published roles returned.</p>}{roles?.map(role=><article key={role.id} className="my-3 rounded-lg border p-4"><h3 className="font-semibold">{role.title}</h3><p className="text-sm">{role.company} · {role.location}</p><p className="my-2 whitespace-pre-wrap text-sm">{role.description}</p><p className="mb-2 text-xs text-muted-foreground">Self-identified employer · not independently verified</p><button className={btn} disabled={busy} onClick={()=>void work(async()=>{setSelected(publicRole.parse(await a2a("get_application_schema",{role_id:role.id})));setReview(null);setAnswers(emptyAnswers);setReceipt(null);})}>Read application schema</button></article>)}
- {selected&&<div className="mt-6 rounded-xl border p-4"><h3 className="font-semibold">Apply to {selected.title} at {selected.company}</h3><p className="text-xs text-muted-foreground">Destination: account which published this role; version {selected.version}. Not independently verified.</p>{!user?<Link to="/resume" className="underline">Sign in before reviewing an application</Link>:!review&&!receipt?<form className="mt-3 space-y-3" onSubmit={e=>{e.preventDefault();const parsed=applicationAnswers.safeParse(answers);if(!parsed.success){setNotice("Enter valid name, email and requested fields.");return;}setReview({role:selected,answers:parsed.data});}}>
- {(["name","email","availability","statement"] as const).map(k=><label key={k} className="block text-sm">{k==="statement"?"Short application statement":k}<span className="text-xs text-muted-foreground">{(k==="availability"&&!selected.require_availability)||(k==="statement"&&!selected.require_statement)?" (optional)":""}</span>{k==="statement"?<textarea className={inputClass} required={selected.require_statement} maxLength={1500} value={answers[k]} onChange={e=>setAnswers(old=>({...old,[k]:e.target.value}))}/>:<input className={inputClass} type={k==="email"?"email":"text"} required={k!=="availability"||selected.require_availability} maxLength={k==="email"?254:120} value={answers[k]} onChange={e=>setAnswers(old=>({...old,[k]:e.target.value}))}/>}</label>)}
- <button className={btn}>Review exact application</button></form>:review&&!receipt?<div className="mt-3 space-y-3 rounded-lg border p-3"><h4 className="font-semibold">Confirm data sent to {review.role.company}</h4><p className="text-sm">Role: {review.role.title} · v{review.role.version}. The published employer account will receive these fields and your submission. This creates a persistent application.</p><dl className="space-y-1 text-sm">{Object.entries(review.answers).map(([k,v])=><div key={k}><dt className="font-semibold">{k}</dt><dd className="whitespace-pre-wrap break-words">{v||"(blank)"}</dd></div>)}</dl><button className={btn} disabled={busy} onClick={()=>void work(async()=>{
- const {role,answers:payload}=review;
- const r=await supabase.rpc("grindup_issue_grant",{p_role:role.id,p_version:role.version,p_answers:payload,p_confirmed:true});if(r.error)throw Error("Could not issue reviewed grant. Role changed, application exists, or authorization is unavailable.");
- const grant=issuedGrant.parse(r.data);if(grant.role_id!==role.id)throw Error("Review mismatch.");
- const saved=applicationReceipt.parse(await a2a("submit_application",{},grant.grant));if(saved.role_id!==role.id)throw Error("Receipt mismatch.");setReceipt(saved);setReview(null);setAnswers(emptyAnswers);
- })}>Confirm and submit via A2A</button><button className="ml-3 underline text-sm" disabled={busy} onClick={()=>setReview(null)}>Edit or cancel</button></div>:receipt?<div className="mt-3 rounded-lg border p-3"><p className="font-semibold">Employer inbox received your application</p><p className="text-sm">{receipt.title} · {receipt.company}</p><p className="break-all font-mono text-xs">Receipt: {receipt.receipt_id}</p><p className="text-xs">{receipt.submitted_at}</p></div>:null}</div>}
+ {roles?.length===0&&<p>No published roles returned.</p>}{roles?.map(role=><article key={role.id} className="my-3 rounded-lg border p-4"><h3 className="font-semibold">{role.title}</h3><p className="text-sm">{role.company} · {role.location}</p><p className="my-2 whitespace-pre-wrap text-sm">{role.description}</p><p className="mb-2 text-xs text-muted-foreground">Self-identified employer · not independently verified</p><button className={btn} disabled={busy} onClick={()=>void work(async()=>{setSelected(publicRole.parse(await a2a("get_application_schema",{role_id:role.id})));})}>Read application schema</button></article>)}
+ {selected&&<GrindUpApplicationForm key={selected.id+":"+selected.version} role={selected} userId={user} authReady={authReady} />}
  </section>}
  {tab==="employer"&&<section className="rounded-2xl glass p-5"><h2 className="font-display text-3xl">Employer dashboard</h2>{!user?<Link to="/resume" className="underline">Sign in to publish your own roles</Link>:<><p className="mt-2 text-sm">Publish only roles you are authorized to recruit for. Your account receives applications and no unrelated user may read the inbox.</p><form className="my-4 space-y-3" onSubmit={e=>{e.preventDefault();void work(async()=>{const r=await supabase.from("grindup_roles").insert({...draft});if(r.error)throw Error("Role could not publish. Migration or authorization may be unavailable.");setDraft(emptyRole);await loadPrivate("employer");setNotice("Role published.");});}}>
  {(["company","title","location","description"] as const).map(k=><label className="block text-sm" key={k}>{k}{k==="description"?<textarea required maxLength={3000} className={inputClass} value={draft[k]} onChange={e=>setDraft(old=>({...old,[k]:e.target.value}))}/>:<input required maxLength={k==="company"?120:160} className={inputClass} value={draft[k]} onChange={e=>setDraft(old=>({...old,[k]:e.target.value}))}/>}</label>)}

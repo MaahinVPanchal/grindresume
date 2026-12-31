@@ -40,3 +40,4 @@ dist-ssr
 # Generated canonical agent runtime assets; build copies them into public/.
 /public/agent-workspace/
 /.vite-agent-workspace/
+/.vite-grindup-local-test/

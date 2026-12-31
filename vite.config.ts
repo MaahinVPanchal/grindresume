@@ -30,7 +30,7 @@ function agentDiscoveryCors(): Plugin {
 }
 
 export default defineConfig({
-  vite: { cacheDir: ".vite-agent-workspace" },
+  vite: { cacheDir: process.env["GRINDUP_LOCAL_TEST"]==="1" ? ".vite-grindup-local-test" : ".vite-agent-workspace" },
   plugins: [agentDiscoveryCors()],
   tanstackStart: {
     // Redirect the bundled server entry to the existing SSR error wrapper.

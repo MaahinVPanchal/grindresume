@@ -1,6 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Building2, Network, Search, ShieldCheck, BookmarkPlus, Trash2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { GrindUpApplicationForm } from "@/components/GrindUpApplicationForm";
+import { grindupActions } from "@/lib/grindup-actions";
+import type { PublicRole } from "@/lib/grindup";
 import { LiveAgentJobs } from "@/components/LiveAgentJobs";
 import { Shell } from "@/components/Shell";
 import { Button } from "@/components/Button";
@@ -34,13 +38,16 @@ type DemoModule = {
 type RuntimeHandle = {
   engine: { resetHistory: () => void; sandbox?: { dispose: () => void }; onConsent?: (...args: unknown[]) => unknown; onActionConfirm?: (...args: unknown[]) => unknown };
   trace: unknown;
-  actions: { register: (definition: typeof publicCompanyDirectoryAction) => unknown };
+  actions: { register: (definition: unknown) => unknown };
 };
 type ActivityHandle = { dispose: () => void; setDiagnosticMode: (value?: boolean) => void };
 type RuntimeWindow = Window & { __nsweb?: { engine: RuntimeHandle["engine"] }; __grinderActivity?: ActivityHandle };
 
 function AgentWorkspacePage() {
   const [query, setQuery] = useState("");
+  const [applicationRole,setApplicationRole]=useState<PublicRole|null>(null);
+  const [userId,setUserId]=useState<string|null>(null),[authReady,setAuthReady]=useState(false);
+  useEffect(()=>{let active=true;void supabase.auth.getSession().then(({data})=>{if(active){setUserId(data.session?.user.id??null);setAuthReady(true);}});const {data}=supabase.auth.onAuthStateChange((_e,session)=>{if(active){setUserId(session?.user.id??null);setAuthReady(true);}});return()=>{active=false;data.subscription.unsubscribe();};},[]);
   const companies = searchPublicCompanyDirectory(query, 6);
   const [demo, setDemo] = useState<DemoWorkspace | null>(null);
   const [fixtures, setFixtures] = useState<FixtureRole[]>([]);
@@ -95,6 +102,7 @@ function AgentWorkspacePage() {
         // FEATURED data. It has no access to Supabase, persisted saved roles,
         // resume state, app API keys, email or private session context.
         runtime.actions.register(publicCompanyDirectoryAction);
+        for(const action of grindupActions(role=>{if(!cancelled){setApplicationRole(role);requestAnimationFrame(()=>document.querySelector("[data-grindup-private-form]")?.scrollIntoView({block:"center"}));}}))runtime.actions.register(action);
         // Official optional conformance marks identify the actual native controls,
         // avoiding other key/chat controls in the surrounding application Shell.
         for (const [selector, role] of [["#ns-key", "key"], ["#ns-apply", "key-save"], ["#ns-input", "input"], ["#ns-send", "send"]] as const) {
@@ -143,8 +151,8 @@ function AgentWorkspacePage() {
           <ShieldCheck className="mt-1 size-6 shrink-0 text-foreground" />
           <div>
             <h2 className="font-semibold">Your account data stays separate</h2>
-            <p className="mt-1 text-sm text-muted-foreground">The assistant can read the public company directory below, use explicitly approved public peer lookups, and change only the fictional demo workspace. It never reads your signed-in saved roles, résumé, account details or the app’s API keys. This preview requires its own visitor model configuration. Do not paste personal information into the chat.</p>
-            <p className="mt-2 text-sm font-medium">No real applications, no automatic paid job searches, and no hidden account access.</p>
+            <p className="mt-1 text-sm text-muted-foreground">The assistant can search public company and opted-in employer catalogs, open a private GrindUp application form, use explicitly approved public peer lookups, and change only the fictional demo workspace. It never reads your signed-in saved roles, résumé, account details or the app’s API keys. This preview requires its own visitor model configuration. Do not paste personal information into the chat.</p>
+            <p className="mt-2 text-sm font-medium">Chat cannot submit an application. Only the signed-in visitor can review and explicitly confirm the private first-party GrindUp form. No automatic paid job searches or hidden account access.</p>
           </div>
         </div>
       </section>
@@ -191,7 +199,7 @@ function AgentWorkspacePage() {
 
       <section id="assistant" className="assistant scroll-mt-24 rounded-2xl glass p-4 sm:p-6" aria-labelledby="assistant-title">
         <h2 id="assistant-title" className="font-display text-3xl">Browser agent laboratory (BYOK)</h2>
-        <p className="mt-2 text-sm text-muted-foreground">Ask to find a company from the public directory or shortlist a fictional role. An external TNJobs search requires consent; it is read-only. Neither the assistant nor this demo can submit a real application.</p>
+        <p className="mt-2 text-sm text-muted-foreground">Ask to find real GrindUp roles, select one to open its private application form, find a public company, or explicitly request a fictional laboratory exercise. An external TNJobs search requires consent; it is read-only. The assistant cannot submit an application; the private signed-in form requires explicit review.</p>
         <p id="assistant-status" role="status" className="mt-2 text-xs font-medium text-muted-foreground">{status === "ready" ? "Agent runtime ready. Model configuration and actual replies appear below." : status === "error" ? "Assistant could not start. The public directory still works; refresh to retry." : "Loading the browser runtime..."}</p>
         <div id="career-activity" ref={activityRoot} className="activity-shell">
           <div className="activity-heading"><div><p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Evidence, not inference</p><h3>Agent activity</h3><p>See the actual provider response, consent, peer dispatch and grounded receipt.</p></div><Button data-activity-settings className="rounded-lg bg-primary px-4 py-2 text-sm text-primary-foreground">AI model settings</Button></div>
@@ -199,6 +207,7 @@ function AgentWorkspacePage() {
           <details className="activity-timeline" open><summary>Execution timeline <span>Actual events only · newest first</span></summary><ol data-activity-log aria-label="Agent execution timeline" aria-live="polite" /></details>
           <p className="activity-footnote">Cognizant nsDeploy runtime. Live A2A search above uses a separate public read-only adapter; this assistant is the browser runtime and optional protocol laboratory.</p>
         </div>
+        {applicationRole&&<GrindUpApplicationForm key={applicationRole.id+":"+applicationRole.version} role={applicationRole} userId={userId} authReady={authReady} onClose={()=>setApplicationRole(null)} />}
         <div id="agent-app" ref={appRoot}><div data-ns-slot="header" /><div className="assistant-panels"><div data-ns-slot="chat" /><div data-ns-slot="agents" /></div><div data-ns-slot="settings" /></div>
       </section>
     </div>
