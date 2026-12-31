@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { jobSearchInput, searchPublicA2AJobs } from "@/lib/public-a2a-jobs.server";
+import { jobSearchInput, searchPublicA2AJobs, PublicAgentLookupError } from "@/lib/public-a2a-jobs.server";
 
 // Per-instance load shedding. The public host also needs edge rate limiting; this is not a distributed quota.
 let inFlight=0,windowStarted=Date.now(),windowCalls=0;
@@ -19,6 +19,6 @@ export const Route = createFileRoute("/api/agent-jobs")({
   if(Date.now()-windowStarted>=60000){windowStarted=Date.now();windowCalls=0;}
   if(inFlight>=2||windowCalls>=12)return Response.json({error:"Public lookup is busy; retry later."},{status:429,headers:{"Cache-Control":"no-store","Retry-After":"60"}});
   inFlight++;windowCalls++;
-  try{return Response.json(await searchPublicA2AJobs(query),{headers:{"Cache-Control":"no-store"}});}catch{return failure("Public agent search could not complete. The provider or capability may be unavailable; no application was submitted.",502);}finally{inFlight--;}
+  try{return Response.json(await searchPublicA2AJobs(query),{headers:{"Cache-Control":"no-store"}});}catch(e){const diagnostic=e instanceof PublicAgentLookupError?{phase:e.phase,kind:e.kind,upstreamStatus:e.upstreamStatus}:{phase:"unknown",kind:"unexpected"};console.warn("Public A2A search failed",diagnostic);return Response.json({error:"Public agent search could not complete. No application was submitted.",diagnostic},{status:502,headers:{"Cache-Control":"no-store"}});}finally{inFlight--;}
  }}}
 });

@@ -6,6 +6,21 @@ const object = z.record(z.string(), z.unknown());
 const cardSchema = z.object({ name:z.string(), description:z.string(), supportedInterfaces:z.array(z.object({url:z.string(),protocolBinding:z.string(),protocolVersion:z.string()})), skills:z.array(z.object({id:z.string(),name:z.string(),description:z.string()})), securitySchemes:z.unknown().optional(),securityRequirements:z.unknown().optional() });
 export const jobSearchInput = z.string().trim().min(2).max(80).regex(/^[\p{L}\p{N} .+#&(),/-]+$/u).refine(s=>!/(https?:|www\.|\d{7,}|\b(?:email|phone|password|resume|résumé|cv|address)\b)/i.test(s),"Use job keywords only, not personal details.");
 type Endpoint = typeof REGISTRY;
+const phases=["registry-card","registry-discovery","farro-card","farro-search"] as const;
+type Phase=typeof phases[number];
+export class PublicAgentLookupError extends Error {
+ constructor(readonly phase:Phase,readonly kind:"http"|"timeout"|"network"|"invalid-response"|"no-compatible-peer",readonly upstreamStatus?:number){super("Public agent lookup failed");}
+}
+async function stage<T>(phase:Phase, work:()=>Promise<T>){
+ try{return await work();}catch(e){
+  if(e instanceof PublicAgentLookupError)throw e;
+  const status=e instanceof Error?e.message.match(/^Upstream HTTP (\d{3})$/)?.[1]:undefined;
+  const kind=status?"http":e instanceof Error&&["TimeoutError","AbortError"].includes(e.name)?"timeout":e instanceof TypeError?"network":"invalid-response";
+  throw new PublicAgentLookupError(phase,kind,status?Number(status):undefined);
+ }
+}
+function safeFailure(e:PublicAgentLookupError){return {phase:e.phase,kind:e.kind,...(e.upstreamStatus?{upstreamStatus:e.upstreamStatus}:{})};}
+
 type Receipt = { target:string; operation:string; httpStatus:number; elapsedMs:number; messageId?:string|undefined; responseId?:string|undefined };
 function clip(s:string,n=400){return s.slice(0,n);}
 function publicLink(value:unknown){if(typeof value!=="string"||value.length>2048)return null;try{const u=new URL(value);if(u.protocol!=="https:"||u.username||u.password||u.port||/^(localhost|\d|\[)/i.test(u.hostname))return null;return u.href;}catch{return null;}}
@@ -37,18 +52,35 @@ async function send(target:Endpoint, data:Record<string,unknown>){
 }
 export async function searchPublicA2AJobs(raw:unknown){
  const query=jobSearchInput.parse(raw);
- const registryCard=await card(REGISTRY);
- const discovery=await send(REGISTRY,{skill:REGISTRY.skill,query:"jobs",binding:"JSONRPC",v1Valid:true,reachable:true,limit:20});
- const matches=z.array(z.object({name:z.string(),cardUrl:z.string(),reachable:z.boolean(),v1Valid:z.boolean()})).parse(discovery.data["results"]);
- const supported=APPROVED.filter(a=>matches.some(m=>m.cardUrl===a.card&&m.reachable&&m.v1Valid));
- if(!supported.length)throw Error("No reviewed compatible agent was discovered. No unreviewed endpoint contacted.");
- // Selection is based on the live registry match and directly confirmed capability;
- // only reviewed fixed endpoints have executable adapters, never arbitrary URLs.
- const target=supported[0]; if(!target)throw Error("No compatible adapter"); const selected=await card(target);
- const result=await send(target,{skill:target.skill,arguments:{q:query,limit:5}});
- const jobs=z.array(z.object({title:z.string(),company:z.string(),location:z.string().nullable().optional(),posted_at:z.string().nullable().optional(),apply_url:z.unknown()})).parse(result.data["jobs"]).flatMap(j=>{
+ let receipts:Receipt[]=[], discoveredTotal:number|null=null;
+ let discoveredPage:{name:string;reviewed:boolean}[]=[];
+ let discoveryMode:"live-registry"|"reviewed-peer-fallback"="live-registry";
+ let registryFailure:ReturnType<typeof safeFailure>|undefined;
+ let target:Endpoint|undefined;
+ try{
+  const registryCard=await stage("registry-card",()=>card(REGISTRY));receipts.push(registryCard.receipt);
+  const discovery=await stage("registry-discovery",()=>send(REGISTRY,{skill:REGISTRY.skill,query:"jobs",binding:"JSONRPC",v1Valid:true,reachable:true,limit:20}));receipts.push(discovery.receipt);
+  const matches=await stage("registry-discovery",async()=>z.array(z.object({name:z.string(),cardUrl:z.string(),reachable:z.boolean(),v1Valid:z.boolean()})).parse(discovery.data["results"]));
+  const supported=APPROVED.filter(a=>matches.some(m=>m.cardUrl===a.card&&m.reachable&&m.v1Valid));
+  discoveredTotal=typeof discovery.data["total"]==="number"?discovery.data["total"]:matches.length;
+  discoveredPage=matches.map(m=>({name:clip(m.name,120),reviewed:supported.some(a=>a.card===m.cardUrl)}));
+  if(!supported.length)throw new PublicAgentLookupError("registry-discovery","no-compatible-peer");
+  target=supported[0];
+ }catch(e){
+  // A successful directory response explicitly excluding our vetted peer is
+  // not an outage; never bypass that negative discovery decision.
+  if(!(e instanceof PublicAgentLookupError)||e.kind==="no-compatible-peer")throw e;
+  discoveryMode="reviewed-peer-fallback";registryFailure=safeFailure(e);
+  console.warn("Public A2A registry unavailable",registryFailure);
+  target=APPROVED[0];
+ }
+ if(!target)throw new PublicAgentLookupError("registry-discovery","no-compatible-peer");
+ const peer=target;
+ const selected=await stage("farro-card",()=>card(peer));receipts.push(selected.receipt);
+ const result=await stage("farro-search",()=>send(peer,{skill:peer.skill,arguments:{q:query,limit:5}}));receipts.push(result.receipt);
+ const jobs=await stage("farro-search",async()=>z.array(z.object({title:z.string(),company:z.string(),location:z.string().nullable().optional(),posted_at:z.string().nullable().optional(),apply_url:z.unknown()})).parse(result.data["jobs"]).flatMap(j=>{
   const applyUrl=publicLink(j.apply_url);return applyUrl?[{title:clip(j.title,200),company:clip(j.company,120),location:clip(j.location??"",160),postedAt:clip(j.posted_at??"",80),applyUrl}]:[];
- }).slice(0,5);
- return {query,discoveredTotal:typeof discovery.data["total"]==="number"?discovery.data["total"]:matches.length,discoveredPage:matches.map(m=>({name:clip(m.name,120),reviewed:supported.some(a=>a.card===m.cardUrl)})),selected:{...selected},jobs,receipts:[registryCard.receipt,discovery.receipt,selected.receipt,result.receipt],fetchedAt:new Date().toISOString(),applicationMode:"employer-link-only" as const};
+ }).slice(0,5));
+ return {query,discoveryMode,registryFailure,discoveredTotal,discoveredPage,selected:{...selected},jobs,receipts,fetchedAt:new Date().toISOString(),applicationMode:"employer-link-only" as const};
 }
 
