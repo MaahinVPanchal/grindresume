@@ -14,13 +14,16 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AgentWorkspaceRouteImport } from './routes/agent-workspace'
 import { Route as ChatRouteImport } from './routes/chat'
 import { Route as FocusRouteImport } from './routes/focus'
+import { Route as GrindupRouteImport } from './routes/grindup'
 import { Route as QuizRouteImport } from './routes/quiz'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ResumeRouteImport } from './routes/resume'
 import { Route as SavedRouteImport } from './routes/saved'
 import { Route as YcRouteImport } from './routes/yc'
+import { Route as DotwellKnownAgentCardDotjsonRouteImport } from './routes/[.]well-known.agent-card[.]json'
 import { Route as ApiAgentJobsRouteImport } from './routes/api/agent-jobs'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as ApiGrindupA2aRouteImport } from './routes/api/grindup-a2a'
 import { Route as CompanyNameRouteImport } from './routes/company.$name'
 
 const IndexRoute = IndexRouteImport.update({
@@ -48,6 +51,11 @@ const FocusRoute = FocusRouteImport.update({
   path: '/focus',
   getParentRoute: () => rootRouteImport,
 } as any)
+const GrindupRoute = GrindupRouteImport.update({
+  id: '/grindup',
+  path: '/grindup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const QuizRoute = QuizRouteImport.update({
   id: '/quiz',
   path: '/quiz',
@@ -73,6 +81,12 @@ const YcRoute = YcRouteImport.update({
   path: '/yc',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DotwellKnownAgentCardDotjsonRoute =
+  DotwellKnownAgentCardDotjsonRouteImport.update({
+    id: '/.well-known/agent-card.json',
+    path: '/.well-known/agent-card.json',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiAgentJobsRoute = ApiAgentJobsRouteImport.update({
   id: '/api/agent-jobs',
   path: '/api/agent-jobs',
@@ -81,6 +95,11 @@ const ApiAgentJobsRoute = ApiAgentJobsRouteImport.update({
 const ApiChatRoute = ApiChatRouteImport.update({
   id: '/api/chat',
   path: '/api/chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiGrindupA2aRoute = ApiGrindupA2aRouteImport.update({
+  id: '/api/grindup-a2a',
+  path: '/api/grindup-a2a',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CompanyNameRoute = CompanyNameRouteImport.update({
@@ -95,13 +114,16 @@ export interface FileRoutesByFullPath {
   '/agent-workspace': typeof AgentWorkspaceRoute
   '/chat': typeof ChatRoute
   '/focus': typeof FocusRoute
+  '/grindup': typeof GrindupRoute
   '/quiz': typeof QuizRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resume': typeof ResumeRoute
   '/saved': typeof SavedRoute
   '/yc': typeof YcRoute
+  '/.well-known/agent-card.json': typeof DotwellKnownAgentCardDotjsonRoute
   '/api/agent-jobs': typeof ApiAgentJobsRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/grindup-a2a': typeof ApiGrindupA2aRoute
   '/company/$name': typeof CompanyNameRoute
 }
 export interface FileRoutesByTo {
@@ -110,13 +132,16 @@ export interface FileRoutesByTo {
   '/agent-workspace': typeof AgentWorkspaceRoute
   '/chat': typeof ChatRoute
   '/focus': typeof FocusRoute
+  '/grindup': typeof GrindupRoute
   '/quiz': typeof QuizRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resume': typeof ResumeRoute
   '/saved': typeof SavedRoute
   '/yc': typeof YcRoute
+  '/.well-known/agent-card.json': typeof DotwellKnownAgentCardDotjsonRoute
   '/api/agent-jobs': typeof ApiAgentJobsRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/grindup-a2a': typeof ApiGrindupA2aRoute
   '/company/$name': typeof CompanyNameRoute
 }
 export interface FileRoutesById {
@@ -126,13 +151,16 @@ export interface FileRoutesById {
   '/agent-workspace': typeof AgentWorkspaceRoute
   '/chat': typeof ChatRoute
   '/focus': typeof FocusRoute
+  '/grindup': typeof GrindupRoute
   '/quiz': typeof QuizRoute
   '/reset-password': typeof ResetPasswordRoute
   '/resume': typeof ResumeRoute
   '/saved': typeof SavedRoute
   '/yc': typeof YcRoute
+  '/.well-known/agent-card.json': typeof DotwellKnownAgentCardDotjsonRoute
   '/api/agent-jobs': typeof ApiAgentJobsRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/grindup-a2a': typeof ApiGrindupA2aRoute
   '/company/$name': typeof CompanyNameRoute
 }
 export interface FileRouteTypes {
@@ -143,13 +171,16 @@ export interface FileRouteTypes {
     | '/agent-workspace'
     | '/chat'
     | '/focus'
+    | '/grindup'
     | '/quiz'
     | '/reset-password'
     | '/resume'
     | '/saved'
     | '/yc'
+    | '/.well-known/agent-card.json'
     | '/api/agent-jobs'
     | '/api/chat'
+    | '/api/grindup-a2a'
     | '/company/$name'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -158,13 +189,16 @@ export interface FileRouteTypes {
     | '/agent-workspace'
     | '/chat'
     | '/focus'
+    | '/grindup'
     | '/quiz'
     | '/reset-password'
     | '/resume'
     | '/saved'
     | '/yc'
+    | '/.well-known/agent-card.json'
     | '/api/agent-jobs'
     | '/api/chat'
+    | '/api/grindup-a2a'
     | '/company/$name'
   id:
     | '__root__'
@@ -173,13 +207,16 @@ export interface FileRouteTypes {
     | '/agent-workspace'
     | '/chat'
     | '/focus'
+    | '/grindup'
     | '/quiz'
     | '/reset-password'
     | '/resume'
     | '/saved'
     | '/yc'
+    | '/.well-known/agent-card.json'
     | '/api/agent-jobs'
     | '/api/chat'
+    | '/api/grindup-a2a'
     | '/company/$name'
   fileRoutesById: FileRoutesById
 }
@@ -189,13 +226,16 @@ export interface RootRouteChildren {
   AgentWorkspaceRoute: typeof AgentWorkspaceRoute
   ChatRoute: typeof ChatRoute
   FocusRoute: typeof FocusRoute
+  GrindupRoute: typeof GrindupRoute
   QuizRoute: typeof QuizRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ResumeRoute: typeof ResumeRoute
   SavedRoute: typeof SavedRoute
   YcRoute: typeof YcRoute
+  DotwellKnownAgentCardDotjsonRoute: typeof DotwellKnownAgentCardDotjsonRoute
   ApiAgentJobsRoute: typeof ApiAgentJobsRoute
   ApiChatRoute: typeof ApiChatRoute
+  ApiGrindupA2aRoute: typeof ApiGrindupA2aRoute
   CompanyNameRoute: typeof CompanyNameRoute
 }
 
@@ -236,6 +276,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FocusRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/grindup': {
+      id: '/grindup'
+      path: '/grindup'
+      fullPath: '/grindup'
+      preLoaderRoute: typeof GrindupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/quiz': {
       id: '/quiz'
       path: '/quiz'
@@ -271,6 +318,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof YcRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/.well-known/agent-card.json': {
+      id: '/.well-known/agent-card.json'
+      path: '/.well-known/agent-card.json'
+      fullPath: '/.well-known/agent-card.json'
+      preLoaderRoute: typeof DotwellKnownAgentCardDotjsonRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/agent-jobs': {
       id: '/api/agent-jobs'
       path: '/api/agent-jobs'
@@ -283,6 +337,13 @@ declare module '@tanstack/react-router' {
       path: '/api/chat'
       fullPath: '/api/chat'
       preLoaderRoute: typeof ApiChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/grindup-a2a': {
+      id: '/api/grindup-a2a'
+      path: '/api/grindup-a2a'
+      fullPath: '/api/grindup-a2a'
+      preLoaderRoute: typeof ApiGrindupA2aRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/company/$name': {
@@ -301,13 +362,16 @@ const rootRouteChildren: RootRouteChildren = {
   AgentWorkspaceRoute: AgentWorkspaceRoute,
   ChatRoute: ChatRoute,
   FocusRoute: FocusRoute,
+  GrindupRoute: GrindupRoute,
   QuizRoute: QuizRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ResumeRoute: ResumeRoute,
   SavedRoute: SavedRoute,
   YcRoute: YcRoute,
+  DotwellKnownAgentCardDotjsonRoute: DotwellKnownAgentCardDotjsonRoute,
   ApiAgentJobsRoute: ApiAgentJobsRoute,
   ApiChatRoute: ApiChatRoute,
+  ApiGrindupA2aRoute: ApiGrindupA2aRoute,
   CompanyNameRoute: CompanyNameRoute,
 }
 export const routeTree = rootRouteImport

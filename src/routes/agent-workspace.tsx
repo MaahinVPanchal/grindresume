@@ -132,6 +132,7 @@ function AgentWorkspacePage() {
         <p className="mt-4 max-w-3xl text-lg text-muted-foreground">Discover live job agents, find actual employer listings and prepare applications inside GrinderResume.</p>
         <div className="mt-5 flex flex-wrap items-center gap-3">
           <a href="#agent-app" className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground">Open agent assistant</a>
+          <Link to="/grindup" className="rounded-full glass px-4 py-2.5 text-sm font-medium">GrindUp employer applications <ArrowUpRight className="inline size-3" /></Link>
           <Link to="/saved" className="rounded-full glass px-4 py-2.5 text-sm font-medium">Your private Saved roles <ArrowUpRight className="inline size-3" /></Link>
           <Link to="/resume" className="rounded-full glass px-4 py-2.5 text-sm font-medium">Your private Resume <ArrowUpRight className="inline size-3" /></Link>
         </div>
@@ -203,4 +204,3 @@ function AgentWorkspacePage() {
     </div>
   </Shell>;
 }
-

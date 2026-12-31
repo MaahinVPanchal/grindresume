@@ -14,6 +14,18 @@ export type Database = {
   }
   public: {
     Tables: {
+      grindup_roles: {
+        Row: {id:string;owner_id:string;company:string;title:string;location:string;description:string;require_availability:boolean;require_statement:boolean;version:number;open:boolean;created_at:string}
+        Insert: {id?:string;owner_id?:string;company:string;title:string;location:string;description:string;require_availability?:boolean;require_statement?:boolean;version?:number;open?:boolean;created_at?:string}
+        Update: never
+        Relationships: []
+      }
+      grindup_applications: {
+        Row: {id:string;role_id:string;applicant_id:string;employer_id:string;role_version:number;role_title:string;company:string;answers:Json;reviewed_at:string;created_at:string}
+        Insert: never
+        Update: never
+        Relationships: []
+      }
       application_research: {
         Row: {
           cache_key: string
@@ -418,6 +430,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      grindup_search: {Args:{p_query?:string};Returns:Json}
+      grindup_schema: {Args:{p_role:string};Returns:Json}
+      grindup_close: {Args:{p_role:string};Returns:boolean}
+      grindup_issue_grant: {Args:{p_role:string;p_version:number;p_answers:Json;p_confirmed:boolean};Returns:Json}
+      grindup_submit: {Args:{p_grant:string};Returns:Json}
       admin_dataset: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_storage: { Args: Record<PropertyKey, never>; Returns: Json }
